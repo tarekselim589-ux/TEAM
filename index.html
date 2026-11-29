@@ -849,23 +849,39 @@ const monthName=ym=>{ const [y,m]=ym.split("-").map(Number); return new Date(y,m
 function datedMarks(ks,m,out){ m.forEach((v,i)=>{ if(v&&ks[i]) out.push([ks[i],v]); }); return out; }
 function statHtml(key,selId,boxId,people){
   const cur=keyOf(new Date(CY,CM,1)).slice(0,7), ms=new Set([cur]);
-  people.forEach(p=>p.dated.forEach(([k])=>ms.add(k.slice(0,7))));
+  people.forEach(p=>{ p.dated.forEach(([k])=>ms.add(k.slice(0,7))); (p.starts||[]).forEach(k=>{ if(k) ms.add(k.slice(0,7)); }); });
   const list=[...ms].sort().reverse(); if(!list.includes(STATM[key])) STATM[key]=cur; const ym=STATM[key];
   const sel=$(selId); if(document.activeElement!==sel){ sel.innerHTML=list.map(x=>`<option value="${x}">${monthName(x)}</option>`).join(""); sel.value=ym; }
   const pc=(p,a)=>Math.round(100*p/(p+a)); let tp=0,ta=0;
   const rows=people.map(p=>{ let pr=0,ab=0; p.dated.forEach(([k,v])=>{ if(k.slice(0,7)===ym){ if(v==="p") pr++; else if(v==="a") ab++; } }); tp+=pr; ta+=ab; return {name:p.name,pr,ab}; }).filter(r=>r.pr+r.ab);
+  /* renewals = cards that started this month, except a person's first card; new = first card started this month.
+     People with renewals saved only as a number (no dates) are never counted as new: their first card is unknown */
+  let ren=0; const nw=[];
+  people.forEach(p=>{ const st=(p.starts||[]).filter(Boolean).sort();
+    st.forEach((k,i)=>{ if(k.slice(0,7)===ym&&(i>0||p.unrec)) ren++; });
+    if(!p.unrec&&st[0]&&st[0].slice(0,7)===ym) nw.push(p.name); });
+  const most=rows.filter(r=>r.ab>0).sort((a,b)=>b.ab-a.ab||a.name.localeCompare(b.name)).slice(0,3);
   const box=$(boxId);
-  if(!rows.length){ box.innerHTML=`<p class="empty">No marks in ${monthName(ym)}.</p>`; return; }
-  box.innerHTML=`<div class="flast"><span>All</span><span class="ok">✓ <b>${tp}</b></span><span class="bad">✗ <b>${ta}</b></span><span><b>${pc(tp,ta)}%</b></span></div>`
+  let html=`<div class="flast"><span>Renewals <b>${ren}</b></span><span>New <b>${nw.length}</b></span></div>`
+    +(nw.length?`<p class="note snew" style="margin:0"></p>`:"");
+  if(!rows.length){ box.innerHTML=html+`<p class="empty">No marks in ${monthName(ym)}.</p>`; if(nw.length) box.querySelector(".snew").textContent="New: "+nw.join("، "); return; }
+  html+=`<div class="flast"><span>Attendance</span><span class="ok">✓ <b>${tp}</b></span><span class="bad">✗ <b>${ta}</b></span><span><b>${pc(tp,ta)}%</b></span></div>`;
+  if(most.length) html+=`<p class="note" style="margin:4px 0 0">Most absent</p>`+most.map((r,i)=>`<div class="fh"><b>${i+1}</b><span class="smo"></span><span class="fhs bad" style="font-weight:700;color:var(--bad)">✗ ${r.ab}</span></div>`).join("");
+  html+=`<p class="note" style="margin:4px 0 0">Everyone</p>`
     +rows.map((r,i)=>`<div class="fh"><b>${i+1}</b><span class="snm"></span><span class="fhs">✓ ${r.pr} · ✗ ${r.ab}</span><span class="fhs" style="font-weight:700${pc(r.pr,r.ab)<75?";color:var(--bad)":""}">${pc(r.pr,r.ab)}%</span></div>`).join("");
+  box.innerHTML=html;
+  if(nw.length) box.querySelector(".snew").textContent="New: "+nw.join("، ");
+  box.querySelectorAll(".smo").forEach((el,i)=>el.textContent=most[i].name);
   box.querySelectorAll(".snm").forEach((el,i)=>el.textContent=rows[i].name);
 }
+/* the start dates of every card a person had (old ones + the current one), and whether older renewals have no dates */
+const cardStarts=x=>({starts:[...(x.hist||[]).map(h=>h&&h.start),x.start], unrec:(+x.renewals||0)>(x.hist||[]).length});
 function teamStats(rows){ statHtml("t","tStatM","tStat",rows.map(s=>{ const d=datedMarks(teamKeys(s),marksOf(s),[]);
   (s.hist||[]).forEach(x=>{ if(x&&x.start&&Array.isArray(x.marks)&&x.marks.length) datedMarks(teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks}),x.marks,d); });
-  return {name:s.name,dated:d}; })); }
+  return {name:s.name,dated:d,...cardStarts(s)}; })); }
 function fitStats(rows){ statHtml("f","fitStatM","fitStat",rows.map(t=>{ const m=fitMarks(t), d=datedMarks(fitKeys(t,m.length),m,[]);
   (t.hist||[]).forEach(x=>{ if(x&&x.start&&Array.isArray(x.marks)&&x.marks.length) datedMarks(fitKeys({start:x.start,frozen:t.frozen||[]},x.marks.length),x.marks,d); });
-  return {name:t.name,dated:d}; })); }
+  return {name:t.name,dated:d,...cardStarts(t)}; })); }
 $("tStatM").addEventListener("change",e=>{ STATM.t=e.target.value; renderTeam(); });
 $("fitStatM").addEventListener("change",e=>{ STATM.f=e.target.value; renderFit(); });
 
