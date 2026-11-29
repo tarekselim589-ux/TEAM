@@ -865,7 +865,7 @@ $("tStatM").addEventListener("change",e=>{ STATM.t=e.target.value; renderTeam();
 $("fitStatM").addEventListener("change",e=>{ STATM.f=e.target.value; renderFit(); });
 
 /* FITNESS GROUP */
-let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null;
+let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null, FITHIST=null;
 const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return keyOf(d);};
 const ddmm=k=>{const d=parse(k);return pad(d.getDate())+"/"+pad(d.getMonth()+1);};
 function lastTue(){const d=new Date(CY,CM,now.getDate());while(d.getDay()!==2)d.setDate(d.getDate()-1);return keyOf(d);}
@@ -918,13 +918,19 @@ function fitLine(no,x,cur,idx){
   const yy=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
   const range=x.start?`${yy(x.start)} → ${yy(x.end||addDays(x.start,7*(n-1)))}`:"No date";
   const del=cur?"":`<button type="button" class="x fh-del" data-hi="${idx}">Delete</button>`;
-  return `<div class="fh${cur?" cur":""}"><b>#${no}</b><span>${range}</span><span class="fhs">✓ ${p} · ✗ ${a}${cur?" · now":""}</span>${del}</div>`;
+  const rg=cur||!x.start?`<span>${range}</span>`:`<button type="button" class="fh-rg" data-hi="${idx}">${range}</button>`;
+  return `<div class="fh${cur?" cur":""}"><b>#${no}</b>${rg}<span class="fhs">✓ ${p} · ✗ ${a}${cur?" · now":""}</span>${del}</div>`;
+}
+/* an old Fitness subscription opened from "Subscriptions": its Tuesdays (frozen weeks skipped) with their marks */
+function fitOldBoxes(t,x){
+  if(!x.marks||!x.start) return oldBoxes([],[]);
+  return oldBoxes(fitKeys({start:x.start,frozen:t.frozen||[]},x.marks.length),x.marks);
 }
 function fitHistSorted(t){ return (t.hist||[]).map((x,i)=>({...x,_i:i})).sort((a,b)=>(a.start||"").localeCompare(b.start||"")); }
 function fitHist(t){
   const h=fitHistSorted(t), unrec=Math.max(0,(+t.renewals||0)-h.length), cur=h.length+unrec+1;
   let out=`<p class="note" style="margin:4px 0 0">Subscriptions</p>`+fitLine(cur,{start:t.start,marks:fitMarks(t),end:(k=>k[k.length-1])(fitKeys(t,fitMarks(t).length))},true);
-  h.slice().reverse().forEach((x,k)=>{ out+=fitLine(unrec+h.length-k,x,false,x._i); });
+  h.slice().reverse().forEach((x,k)=>{ out+=fitLine(unrec+h.length-k,x,false,x._i); if(FITHIST===t.id+":"+x._i) out+=fitOldBoxes(t,x); });
   if(unrec) out+=`<p class="note" style="margin:0">${unrec} older renewal${unrec>1?"s":""} without details.</p>`;
   out+= FITOLD===t.id ? `<div class="fold">
       <div class="row"><label>Start<select class="fo-s">${tueOptions(addDays(t.start||lastTue(),-28),52)}</select></label></div>
@@ -996,7 +1002,7 @@ function renderFit(){
   renderDue();
 }
 $("fitList").addEventListener("click",async e=>{
-  const c=e.target.closest(".fc");
+  const c=e.target.closest(".fc[data-id]");
   if(c){ const t=FIT.find(x=>x.id===c.dataset.id); const m=fitMarks(t), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; fitSave(t.id,{marks:m}); return; }
   const rn=e.target.closest("[data-renew],[data-rn]");
   if(rn){ const id=rn.dataset.renew||rn.dataset.rn; FITRENEW=FITRENEW===id?null:id; FITOPEN=null; renderFit(); return; }
@@ -1016,6 +1022,8 @@ $("fitList").addEventListener("click",async e=>{
   if(fcn){ if(!armBtn(fcn,"Cancel freeze")) return; FFED=null; fitSave(t.id,{freeze:null}); return; }
   const fzd=e.target.closest(".fz-del");
   if(fzd){ const l=fitFrzPlan(t,+fzd.dataset.fi).lost; if(!armBtn(fzd,"Delete",frzLostTxt(l),l.length?6000:3000)) return; fitFrzDel(t,+fzd.dataset.fi); return; }
+  const frg=e.target.closest(".fh-rg");
+  if(frg){ const hk=t.id+":"+frg.dataset.hi; FITHIST=FITHIST===hk?null:hk; renderFit(); return; }
   if(e.target.closest(".fo-open")){ FITOLD=t.id; renderFit(); return; }
   if(e.target.closest(".fo-no")){ FITOLD=null; renderFit(); return; }
   if(e.target.closest(".fo-save")){
@@ -1027,7 +1035,7 @@ $("fitList").addEventListener("click",async e=>{
   if(hd){
     if(!hd.classList.contains("arm")){ hd.classList.add("arm"); hd.textContent="Sure?"; setTimeout(()=>{ if(hd.isConnected){hd.classList.remove("arm"); hd.textContent="Delete";} },3000); return; }
     const hi=+hd.dataset.hi, h=(t.hist||[]).filter((_,i)=>i!==hi);
-    fitSave(t.id,{hist:h,renewals:Math.max(h.length,(+t.renewals||0)-1),prev:null}); return;
+    FITHIST=null; fitSave(t.id,{hist:h,renewals:Math.max(h.length,(+t.renewals||0)-1),prev:null}); return;
   }
   if(e.target.closest(".fr-go")&&!t.freeze){ const st=row.querySelector(".fr-date").value; FITRENEW=null;
     fitSave(t.id,{prev:{marks:fitMarks(t),renewals:+t.renewals||0,start:t.start||null},hist:[...(t.hist||[]),{start:t.start||null,marks:fitMarks(t),n:+t.n||4}],marks:Array(Math.max(1,+t.n||4)).fill(""),renewals:(+t.renewals||0)+1,start:st}); return; }
@@ -1068,9 +1076,12 @@ renderFit();
 /* TEAMS (Safwa / Sharks / Dolphin) */
 const yy=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
 const wd=k=>SHORT[parse(k).getDay()];
-let TCUR="safwa", SW=[], TOPEN=null, TEDIT=null, TOLD=null, TFED=null;
+let TCUR="safwa", SW=[], TOPEN=null, TEDIT=null, TOLD=null, TFED=null, THIST=null;
 (function(){ const st=document.createElement("style"); st.textContent=
-  `.fct.frz{background:var(--tint);color:var(--blue);font-weight:700;border-radius:8px;padding:2px 8px}
+  `.fh .fh-rg{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:start;justify-self:start}
+   .fhx{margin:2px 0 6px}
+   .fhx .fc{cursor:default}
+   .fct.frz{background:var(--tint);color:var(--blue);font-weight:700;border-radius:8px;padding:2px 8px}
    .fc.frz{opacity:.45;border-style:dashed}
    .fr.held{background:var(--tint)}`;
   document.head.appendChild(st); })();
@@ -1185,13 +1196,26 @@ function teamLine(no,team,x,cur,idx){
   const range=x.start?`${yy(x.start)} → ${yy(x.end||monthEnd(x.start))}`:"No date";
   const del=cur?"":`<button type="button" class="x fh-del" data-hi="${idx}">Delete</button>`;
   const fz=(x.frozen||[]).reduce((t,f)=>t+frzSess(f,k=>TM(team).days.includes(parse(k).getDay())),0);
-  return `<div class="fh${cur?" cur":""}"><b>#${no}</b><span>${range}</span><span class="fhs">✓ ${p} · ✗ ${a}${fz?` · ❄ ${fz}`:""}${cur?" · now":""}</span>${del}</div>`;
+  const rg=cur||!x.start?`<span>${range}</span>`:`<button type="button" class="fh-rg" data-hi="${idx}">${range}</button>`;
+  return `<div class="fh${cur?" cur":""}"><b>#${no}</b>${rg}<span class="fhs">✓ ${p} · ✗ ${a}${fz?` · ❄ ${fz}`:""}${cur?" · now":""}</span>${del}</div>`;
+}
+/* read-only boxes of an old subscription (no data-id, so a tap never changes the current card) */
+function oldBoxes(ks,m){
+  if(!m.length) return `<p class="note fhx">No day details for this one, only the totals.</p>`;
+  return `<div class="fbx fhx">`+m.map((x,i)=>{ const k=ks[i];
+    return `<span class="fc ${x}">${k?`<span class="fw">${wd(k)}</span>`:""}<span class="fd">${k?ddmm(k):"#"+(i+1)}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}</span></span>`; }).join("")+`</div>`;
+}
+/* an old team subscription opened from "Subscriptions": the training days of that month with their marks */
+function teamOldBoxes(s,x){
+  if(!x.marks||!x.start) return oldBoxes([],[]);
+  const ks=teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks});
+  return oldBoxes(ks,x.marks.slice(0,ks.length));
 }
 function histHtml(s){
   const h=(s.hist||[]).map((x,i)=>({...x,_i:i})).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   const unrec=Math.max(0,(+s.renewals||0)-h.length), cur=h.length+unrec+1;
   let out=`<p class="note" style="margin:4px 0 0">Subscriptions</p>`+teamLine(cur,s.team,{start:s.start,marks:marksOf(s),end:teamEnd(s)},true);
-  h.slice().reverse().forEach((x,k)=>{ out+=teamLine(unrec+h.length-k,s.team,x,false,x._i); });
+  h.slice().reverse().forEach((x,k)=>{ out+=teamLine(unrec+h.length-k,s.team,x,false,x._i); if(THIST===s.id+":"+x._i) out+=teamOldBoxes(s,x); });
   if(unrec) out+=`<p class="note" style="margin:0">${unrec} older renewal${unrec>1?"s":""} without details.</p>`;
   out+= TOLD===s.id ? `<div class="fold">
       <div class="row"><label>Start<select class="fo-s">${dayOpts(s.team,null,400,0)}</select></label></div>
@@ -1284,7 +1308,7 @@ async function teamMove(id,pos){
   for(let i=0;i<rows.length;i++){ if(rows[i].order!==i+1) await teamSave(rows[i].id,{order:i+1}); }
 }
 $("tList").addEventListener("click",async e=>{
-  const c=e.target.closest(".fc");
+  const c=e.target.closest(".fc[data-id]");
   if(c){ const s=SW.find(x=>x.id===c.dataset.id), m=marksOf(s), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; teamSave(s.id,{marks:m}); return; }
   const rn=e.target.closest("[data-rn]");
   if(rn){ TOPEN=TOPEN===rn.dataset.rn?null:rn.dataset.rn; TEDIT=null; TOLD=null; renderTeam(); return; }
@@ -1301,6 +1325,8 @@ $("tList").addEventListener("click",async e=>{
   if(fcn){ if(!armBtn(fcn,"Cancel freeze")) return; TFED=null; teamSave(s.id,{freeze:null}); return; }
   const fzd=e.target.closest(".fz-del");
   if(fzd){ const l=teamFrzPlan(s,+fzd.dataset.fi).lost; if(!armBtn(fzd,"Delete",frzLostTxt(l),l.length?6000:3000)) return; teamFrzDel(s,+fzd.dataset.fi); return; }
+  const trg=e.target.closest(".fh-rg");
+  if(trg){ const hk=s.id+":"+trg.dataset.hi; THIST=THIST===hk?null:hk; renderTeam(); return; }
   if(e.target.closest(".fo-open")){ TOLD=s.id; renderTeam(); return; }
   if(e.target.closest(".fo-no")){ TOLD=null; renderTeam(); return; }
   if(e.target.closest(".fo-save")){
@@ -1312,7 +1338,7 @@ $("tList").addEventListener("click",async e=>{
   if(hd){
     if(!hd.classList.contains("arm")){ hd.classList.add("arm"); hd.textContent="Sure?"; setTimeout(()=>{ if(hd.isConnected){hd.classList.remove("arm"); hd.textContent="Delete";} },3000); return; }
     const hi=+hd.dataset.hi, h=(s.hist||[]).filter((_,i)=>i!==hi);
-    teamSave(s.id,{hist:h,renewals:Math.max(h.length,(+s.renewals||0)-1),prev:null}); return;
+    THIST=null; teamSave(s.id,{hist:h,renewals:Math.max(h.length,(+s.renewals||0)-1),prev:null}); return;
   }
   if(e.target.closest(".fr-go")&&!s.freeze){ const st=row.querySelector(".fr-date").value; TOPEN=null;
     teamSave(s.id,{prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[]},hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s)}],marks:[],n:undefined,frozen:[],renewals:(+s.renewals||0)+1,start:st}); return; }
