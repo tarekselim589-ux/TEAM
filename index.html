@@ -248,9 +248,14 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
   <div id="app" class="wrap" hidden>
 
-  <details class="pvEd" id="dueWrap" hidden><summary class="x" id="dueSum">Renewals due</summary>
-    <div class="card" id="dueList" style="margin-top:8px;padding:6px 14px"></div>
-  </details>
+  <div id="dueWrap" hidden>
+    <div class="duebar">
+      <button type="button" class="x" data-duek="over" hidden></button>
+      <button type="button" class="x" data-duek="left" hidden></button>
+      <button type="button" class="x dunp" data-duek="unpaid" hidden></button>
+    </div>
+    <div class="card" id="dueList" style="margin-top:8px;padding:6px 14px" hidden></div>
+  </div>
 
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" aria-selected="true" data-tab="safwa">Safwa</button>
@@ -975,8 +980,8 @@ function renderFit(){
            <label style="flex:0 1 170px">Freeze from<input type="date" class="f-frzd" value="${fv}" min="${fmn}" max="${addDays(todayKey,60)}"></label>
            <button type="button" class="btn alt f-freeze" style="flex:0 0 auto">❄ Freeze</button></div>
          <p class="note" style="margin:0">Travelling? Pick the first day away and resume when back. Frozen weeks are not counted.</p>`);
-    const rnw=FITRENEW===t.id?`<div class="fed">${t.start?`<button type="button" class="btn sh-go" style="align-self:flex-start">Share card</button>`:`<p class="note">Set a start Tuesday in Edit to share a card.</p>`}${t.freeze?`<div class="row" style="align-items:center"><span class="note" style="margin:0">Frozen now. Tap Resume first, then renew.</span><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`:`<div class="row" style="align-items:end"><label>Renew from<select class="fr-date">${tueOptions(nextTue)}</select></label>
-        <button type="button" class="btn fr-go" style="flex:0 0 auto">Renew</button><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`}${fhold}${t.start?frzLog(t,k=>parse(k).getDay()===parse(t.start).getDay()):""}${fitHist(t)}</div>`:"";
+    const rnw=FITRENEW===t.id?`<div class="fed">${t.unpaid?`<div class="unpr"><span class="unpb">Unpaid</span><span class="note" style="margin:0">This card is not paid yet.</span><button type="button" class="btn f-paid" style="flex:0 0 auto">Paid</button></div>`:""}${t.start?`<button type="button" class="btn sh-go" style="align-self:flex-start">Share card</button>`:`<p class="note">Set a start Tuesday in Edit to share a card.</p>`}${t.freeze?`<div class="row" style="align-items:center"><span class="note" style="margin:0">Frozen now. Tap Resume first, then renew.</span><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`:`<div class="row" style="align-items:end"><label>Renew from<select class="fr-date">${tueOptions(nextTue)}</select></label>
+        <label class="unpc"><input type="checkbox" class="fr-unp">Not paid yet</label><button type="button" class="btn fr-go" style="flex:0 0 auto">Renew</button><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`}${fhold}${t.start?frzLog(t,k=>parse(k).getDay()===parse(t.start).getDay()):""}${fitHist(t)}</div>`:"";
     const ed=FITOPEN===t.id?`<div class="fed">
         <div class="row"><label style="flex:0 1 80px">Position<input class="fe-pos" type="number" inputmode="numeric" min="1" max="${rows.length}" value="${ix+1}"></label><label>Name<input class="fe-name" maxlength="40" autocomplete="off"></label>
         <label style="flex:0 1 90px">Sessions<input class="fe-n" type="number" inputmode="numeric" min="1" max="30" value="${nn}"></label>
@@ -987,7 +992,7 @@ function renderFit(){
           ${t.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">Undo renew</button>`:""}
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete trainee</button>
         </div></div>`:"";
-    return `<div class="fr${t.freeze?" held":isSoon?" soon":""}" data-row="${t.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${t.id}"></button>${+t.renewals?`<small>×${+t.renewals}</small>`:""}<button type="button" class="x ed" data-edit="${t.id}">${FITOPEN===t.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${rnw}${ed}</div>`;
+    return `<div class="fr${t.freeze?" held":isSoon?" soon":""}" data-row="${t.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${t.id}"></button>${+t.renewals?`<small>×${+t.renewals}</small>`:""}${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${t.id}">${FITOPEN===t.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${rnw}${ed}</div>`;
   }).join("");
   list.querySelectorAll(".fr").forEach(r=>{ const t=FIT.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=t.name; const ni=r.querySelector(".fe-name"); if(ni) ni.value=t.name; });
   const byDay={}, fmiss={};
@@ -1042,7 +1047,9 @@ $("fitList").addEventListener("click",async e=>{
     FITHIST=null; fitSave(t.id,{hist:h,renewals:Math.max(h.length,(+t.renewals||0)-1),prev:null}); return;
   }
   if(e.target.closest(".fr-go")&&!t.freeze){ const st=row.querySelector(".fr-date").value; FITRENEW=null;
-    fitSave(t.id,{prev:{marks:fitMarks(t),renewals:+t.renewals||0,start:t.start||null},hist:[...(t.hist||[]),{start:t.start||null,marks:fitMarks(t),n:+t.n||4}],marks:Array(Math.max(1,+t.n||4)).fill(""),renewals:(+t.renewals||0)+1,start:st}); return; }
+    const unp=!!(row.querySelector(".fr-unp")||{}).checked;
+    fitSave(t.id,{prev:{marks:fitMarks(t),renewals:+t.renewals||0,start:t.start||null,unpaid:!!t.unpaid},hist:[...(t.hist||[]),{start:t.start||null,marks:fitMarks(t),n:+t.n||4}],marks:Array(Math.max(1,+t.n||4)).fill(""),renewals:(+t.renewals||0)+1,start:st,unpaid:unp}); return; }
+  if(e.target.closest(".f-paid")){ fitSave(t.id,{unpaid:false}); return; }
   if(e.target.closest(".fe-save")){
     const name=row.querySelector(".fe-name").value.trim(), n=parseInt(row.querySelector(".fe-n").value,10), r=parseInt(row.querySelector(".fe-r").value,10);
     if(!name||!(n>=1&&n<=30)||!(r>=0)){ fail("Check the name, sessions (1 to 30) and renewals."); return; }
@@ -1051,7 +1058,7 @@ $("fitList").addEventListener("click",async e=>{
     FITOPEN=null; await fitSave(t.id,{name,n,renewals:r,marks:m,start:row.querySelector(".fe-s").value});
     if(pos>=1) await fitMove(t.id,pos); return;
   }
-  if(e.target.closest(".fe-undo")&&t.prev){ FITOPEN=null; fitSave(t.id,{marks:t.prev.marks,renewals:t.prev.renewals,start:t.prev.start||null,prev:null,hist:(t.hist||[]).slice(0,-1)}); return; }
+  if(e.target.closest(".fe-undo")&&t.prev){ FITOPEN=null; fitSave(t.id,{marks:t.prev.marks,renewals:t.prev.renewals,start:t.prev.start||null,unpaid:!!t.prev.unpaid,prev:null,hist:(t.hist||[]).slice(0,-1)}); return; }
   const del=e.target.closest(".fe-del");
   if(del){
     if(!del.classList.contains("arm")){ del.classList.add("arm"); del.textContent="Sure? Tap again"; setTimeout(()=>{ if(del.isConnected){del.classList.remove("arm"); del.textContent="Delete trainee";} },3000); return; }
@@ -1082,7 +1089,15 @@ const yy=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
 const wd=k=>SHORT[parse(k).getDay()];
 let TCUR="safwa", SW=[], TOPEN=null, TEDIT=null, TOLD=null, TFED=null, THIST=null;
 (function(){ const st=document.createElement("style"); st.textContent=
-  `.fh .fh-rg{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:start;justify-self:start}
+  `.duebar{display:flex;flex-wrap:wrap;gap:8px}
+   .duebar .x.on{border-color:var(--blue);color:var(--blue)}
+   .duebar .dunp{color:var(--bad);border-color:var(--bad)}
+   .duebar .dunp.on{color:var(--bad);border-color:var(--bad);background:var(--badtint)}
+   .unpb{font:700 11.5px var(--body);color:#fff;background:var(--bad);border-radius:6px;padding:1px 7px;white-space:nowrap}
+   .unpr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+   .unpc{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--ink);flex:0 0 auto;cursor:pointer;min-height:42px}
+   .unpc input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--bad)}
+   .fh .fh-rg{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:start;justify-self:start}
    .fhx{margin:2px 0 6px}
    .fhx .fc{cursor:default}
    .fct.frz{background:var(--tint);color:var(--blue);font-weight:700;border-radius:8px;padding:2px 8px}
@@ -1261,9 +1276,10 @@ function renderTeam(){
            <button type="button" class="btn alt t-freeze" style="flex:0 0 auto">❄ Freeze</button></div>
          <p class="note" style="margin:0">Travelling? Pick the first day away and resume when back. Frozen sessions move to the end of the card.</p>`;
     const op=TOPEN===s.id?`<div class="fed">
+        ${s.unpaid?`<div class="unpr"><span class="unpb">Unpaid</span><span class="note" style="margin:0">This card is not paid yet.</span><button type="button" class="btn t-paid" style="flex:0 0 auto">Paid</button></div>`:""}
         <button type="button" class="btn sh-go" style="align-self:flex-start">Share card</button>
         ${s.freeze?`<div class="row" style="align-items:center"><span class="note" style="margin:0">Frozen now. Tap Resume first, then renew.</span><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`:`<div class="row" style="align-items:end"><label>Renew from<select class="fr-date">${dayOpts(s.team,nextK)}</select></label>
-        <button type="button" class="btn alt fr-go" style="flex:0 0 auto">Renew</button><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`}${hold}${frzLog(s,k=>TM(s.team).days.includes(parse(k).getDay()))}${histHtml(s)}</div>`:"";
+        <label class="unpc"><input type="checkbox" class="fr-unp">Not paid yet</label><button type="button" class="btn alt fr-go" style="flex:0 0 auto">Renew</button><button type="button" class="x fr-no" style="flex:0 0 auto">Close</button></div>`}${hold}${frzLog(s,k=>TM(s.team).days.includes(parse(k).getDay()))}${histHtml(s)}</div>`:"";
     const ed=TEDIT===s.id?`<div class="fed">
         <div class="row"><label style="flex:0 1 80px">Position<input class="fe-pos" type="number" inputmode="numeric" min="1" max="${rows.length}" value="${ix+1}"></label><label>Name<input class="fe-name" maxlength="40" autocomplete="off"></label></div>
         <div class="row"><label style="flex:0 1 90px">Renewals<input class="fe-r" type="number" inputmode="numeric" min="0" value="${+s.renewals||0}"></label>
@@ -1273,7 +1289,7 @@ function renderTeam(){
           ${s.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">Undo renew</button>`:""}
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete swimmer</button>
         </div></div>`:"";
-    return `<div class="fr${s.freeze?" held":sn?" soon":""}" data-row="${s.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
+    return `<div class="fr${s.freeze?" held":sn?" soon":""}" data-row="${s.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
   }).join("");
   $("tList").querySelectorAll(".fr").forEach(r=>{ const s=SW.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=s.name; const ni=r.querySelector(".fe-name"); if(ni) ni.value=s.name; });
   const byDay={};
@@ -1289,23 +1305,35 @@ function renderTeam(){
 }
 
 
-/* RENEWALS DUE — teams and Fitness: everyone shown orange (1 session left, month over or finished); frozen ones are skipped */
+/* RENEWALS DUE — three buttons on top: "Month over" (teams) / "Finished" (Fitness), "1 session left", and "Unpaid".
+   Frozen ones are skipped in the first two; an unpaid card is listed even while frozen. Each button opens its own list. */
+let DUEK=null;
 function renderDue(){
   if(!TEAMREADY) return;
-  const out=[], byOrder=(a,b)=>(a.order||0)-(b.order||0);
-  TEAMS.forEach(T=>SW.filter(s=>s.team===T.id&&!s.freeze&&(isSoon(s)||teamEnded(s))).sort(byOrder).forEach(s=>{
-    const left=teamKeys(s).filter(k=>k>=todayKey).length;
-    out.push({go:"t",id:s.id,tab:T.id,name:s.name,grp:T.name,st:left?"1 session left":"Month over"}); }));
-  [...FIT].filter(t=>!t.freeze).sort(byOrder).forEach(t=>{ const m=fitMarks(t), left=m.length-m.filter(Boolean).length;
-    if(left<=1) out.push({go:"f",id:t.id,tab:"fit",name:t.name,grp:FITTITLE,st:left?"1 session left":"Finished"}); });
-  $("dueWrap").hidden=!out.length;
-  $("dueSum").textContent=`Renewals due (${out.length})`;
-  $("dueList").innerHTML=out.map((x,i)=>`<div class="fr" style="padding:7px 0"><div class="fn"><button type="button" class="fnm" data-due="${i}"></button><small></small></div><span class="soon" style="font-size:13px">${x.st}</span></div>`).join("");
+  const L={over:[],left:[],unpaid:[]}, byOrder=(a,b)=>(a.order||0)-(b.order||0);
+  TEAMS.forEach(T=>SW.filter(s=>s.team===T.id).sort(byOrder).forEach(s=>{
+    const it={go:"t",id:s.id,tab:T.id,name:s.name,grp:T.name};
+    if(!s.freeze&&(isSoon(s)||teamEnded(s))){ const left=teamKeys(s).filter(k=>k>=todayKey).length;
+      if(left) L.left.push({...it,st:"1 session left"}); else L.over.push({...it,st:"Month over"}); }
+    if(s.unpaid) L.unpaid.push({...it,st:"Unpaid"}); }));
+  [...FIT].sort(byOrder).forEach(t=>{ const it={go:"f",id:t.id,tab:"fit",name:t.name,grp:FITTITLE};
+    if(!t.freeze){ const m=fitMarks(t), left=m.length-m.filter(Boolean).length;
+      if(left===1) L.left.push({...it,st:"1 session left"}); else if(left<=0) L.over.push({...it,st:"Finished"}); }
+    if(t.unpaid) L.unpaid.push({...it,st:"Unpaid"}); });
+  const lbl={over:"Month over",left:"1 session left",unpaid:"Unpaid"};
+  if(DUEK&&!L[DUEK].length) DUEK=null;
+  document.querySelectorAll("#dueWrap [data-duek]").forEach(b=>{ const k=b.dataset.duek;
+    b.hidden=!L[k].length; b.textContent=`${lbl[k]} (${L[k].length})`; b.classList.toggle("on",DUEK===k); b.setAttribute("aria-expanded",DUEK===k?"true":"false");
+    b.onclick=()=>{ DUEK=DUEK===k?null:k; renderDue(); }; });
+  $("dueWrap").hidden=!(L.over.length||L.left.length||L.unpaid.length);
+  const out=DUEK?L[DUEK]:[];
+  $("dueList").hidden=!out.length;
+  $("dueList").innerHTML=out.map((x,i)=>`<div class="fr" style="padding:7px 0"><div class="fn"><button type="button" class="fnm" data-due="${i}"></button><small></small></div><span class="${x.st==="Unpaid"?"unpb":"soon"}" style="font-size:13px">${x.st}</span></div>`).join("");
   $("dueList").querySelectorAll("[data-due]").forEach(b=>{ const x=out[+b.dataset.due]; b.textContent=x.name; b.nextElementSibling.textContent=x.grp; b.onclick=()=>goDue(x); });
 }
-/* tap a name in "Renewals due": open its tab and its Renew panel */
+/* tap a name in a due list: open its tab and its Renew panel */
 function goDue(x){
-  $("dueWrap").open=false;
+  DUEK=null; renderDue();
   if(x.go==="t"){ showTab(x.tab); TOPEN=x.id; TEDIT=null; TOLD=null; renderTeam(); }
   else{ showTab("fit"); FITRENEW=x.id; FITOPEN=null; renderFit(); }
   const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
@@ -1355,7 +1383,9 @@ $("tList").addEventListener("click",async e=>{
     THIST=null; teamSave(s.id,{hist:h,renewals:Math.max(h.length,(+s.renewals||0)-1),prev:null}); return;
   }
   if(e.target.closest(".fr-go")&&!s.freeze){ const st=row.querySelector(".fr-date").value; TOPEN=null;
-    teamSave(s.id,{prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[]},hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s)}],marks:[],n:undefined,frozen:[],renewals:(+s.renewals||0)+1,start:st}); return; }
+    const unp=!!(row.querySelector(".fr-unp")||{}).checked;
+    teamSave(s.id,{prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[],unpaid:!!s.unpaid},hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s)}],marks:[],n:undefined,frozen:[],renewals:(+s.renewals||0)+1,start:st,unpaid:unp}); return; }
+  if(e.target.closest(".t-paid")){ teamSave(s.id,{unpaid:false}); return; }
   if(e.target.closest(".fe-save")){
     const name=row.querySelector(".fe-name").value.trim(), r=parseInt(row.querySelector(".fe-r").value,10), st=row.querySelector(".fe-s").value;
     if(!name||!(r>=0)||!st){ fail("Check the name, renewals and start date."); return; }
@@ -1363,7 +1393,7 @@ $("tList").addEventListener("click",async e=>{
     TEDIT=null; await teamSave(s.id,{name,n:undefined,renewals:r,marks:s.marks||[],start:st});
     if(pos>=1) await teamMove(s.id,pos); return;
   }
-  if(e.target.closest(".fe-undo")&&s.prev){ TEDIT=null; teamSave(s.id,{marks:s.prev.marks,renewals:s.prev.renewals,start:s.prev.start,n:undefined,...(s.prev.frozen?{frozen:s.prev.frozen}:{}),prev:null,hist:(s.hist||[]).slice(0,-1)}); return; }
+  if(e.target.closest(".fe-undo")&&s.prev){ TEDIT=null; teamSave(s.id,{marks:s.prev.marks,renewals:s.prev.renewals,start:s.prev.start,n:undefined,unpaid:!!s.prev.unpaid,...(s.prev.frozen?{frozen:s.prev.frozen}:{}),prev:null,hist:(s.hist||[]).slice(0,-1)}); return; }
   const del=e.target.closest(".fe-del");
   if(del){
     if(!del.classList.contains("arm")){ del.classList.add("arm"); del.textContent="Sure? Tap again"; setTimeout(()=>{ if(del.isConnected){del.classList.remove("arm"); del.textContent="Delete swimmer";} },3000); return; }
