@@ -924,7 +924,7 @@ function fitLine(no,x,cur,idx){
 /* an old Fitness subscription opened from "Subscriptions": its Tuesdays (frozen weeks skipped) with their marks */
 function fitOldBoxes(t,x){
   if(!x.marks||!x.start) return oldBoxes([],[]);
-  return oldBoxes(fitKeys({start:x.start,frozen:t.frozen||[]},x.marks.length),x.marks);
+  return oldBoxes(fitKeys({start:x.start,frozen:t.frozen||[]},x.marks.length),x.marks,x._i);
 }
 function fitHistSorted(t){ return (t.hist||[]).map((x,i)=>({...x,_i:i})).sort((a,b)=>(a.start||"").localeCompare(b.start||"")); }
 function fitHist(t){
@@ -1024,6 +1024,10 @@ $("fitList").addEventListener("click",async e=>{
   if(fzd){ const l=fitFrzPlan(t,+fzd.dataset.fi).lost; if(!armBtn(fzd,"Delete",frzLostTxt(l),l.length?6000:3000)) return; fitFrzDel(t,+fzd.dataset.fi); return; }
   const frg=e.target.closest(".fh-rg");
   if(frg){ const hk=t.id+":"+frg.dataset.hi; FITHIST=FITHIST===hk?null:hk; renderFit(); return; }
+  const fsh=e.target.closest(".fh-sh");
+  if(fsh){ const x=(t.hist||[])[+fsh.dataset.hi]; if(!x||!x.marks||!x.start) return;
+    const m=x.marks, ks=fitKeys({start:x.start,frozen:t.frozen||[]},m.length), yy2=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
+    teamShareCard({...t,start:x.start},fsh,()=>rosterCardBlob({name:t.name,label:FITTITLE.toUpperCase(),range:yy2(ks[0]||x.start)+" → "+yy2(ks[ks.length-1]||x.start),ks,m,of:Math.max(1,+x.n||4),frozen:false,doneText:"COMPLETE"})); return; }
   if(e.target.closest(".fo-open")){ FITOLD=t.id; renderFit(); return; }
   if(e.target.closest(".fo-no")){ FITOLD=null; renderFit(); return; }
   if(e.target.closest(".fo-save")){
@@ -1200,16 +1204,22 @@ function teamLine(no,team,x,cur,idx){
   return `<div class="fh${cur?" cur":""}"><b>#${no}</b>${rg}<span class="fhs">✓ ${p} · ✗ ${a}${fz?` · ❄ ${fz}`:""}${cur?" · now":""}</span>${del}</div>`;
 }
 /* read-only boxes of an old subscription (no data-id, so a tap never changes the current card) */
-function oldBoxes(ks,m){
+function oldBoxes(ks,m,hi){
   if(!m.length) return `<p class="note fhx">No day details for this one, only the totals.</p>`;
   return `<div class="fbx fhx">`+m.map((x,i)=>{ const k=ks[i];
-    return `<span class="fc ${x}">${k?`<span class="fw">${wd(k)}</span>`:""}<span class="fd">${k?ddmm(k):"#"+(i+1)}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}</span></span>`; }).join("")+`</div>`;
+    return `<span class="fc ${x}">${k?`<span class="fw">${wd(k)}</span>`:""}<span class="fd">${k?ddmm(k):"#"+(i+1)}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}</span></span>`; }).join("")+`</div>`
+    +`<button type="button" class="btn fh-sh" data-hi="${hi}" style="align-self:flex-start;margin-bottom:6px">Share card</button>`;
+}
+/* an old team subscription: its days and marks (shared by the boxes and its share card) */
+function teamOldData(s,x){
+  const ks=teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks});
+  return {ks, m:x.marks.slice(0,ks.length)};
 }
 /* an old team subscription opened from "Subscriptions": the training days of that month with their marks */
 function teamOldBoxes(s,x){
   if(!x.marks||!x.start) return oldBoxes([],[]);
-  const ks=teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks});
-  return oldBoxes(ks,x.marks.slice(0,ks.length));
+  const d=teamOldData(s,x);
+  return oldBoxes(d.ks,d.m,x._i);
 }
 function histHtml(s){
   const h=(s.hist||[]).map((x,i)=>({...x,_i:i})).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
@@ -1327,6 +1337,10 @@ $("tList").addEventListener("click",async e=>{
   if(fzd){ const l=teamFrzPlan(s,+fzd.dataset.fi).lost; if(!armBtn(fzd,"Delete",frzLostTxt(l),l.length?6000:3000)) return; teamFrzDel(s,+fzd.dataset.fi); return; }
   const trg=e.target.closest(".fh-rg");
   if(trg){ const hk=s.id+":"+trg.dataset.hi; THIST=THIST===hk?null:hk; renderTeam(); return; }
+  const tsh=e.target.closest(".fh-sh");
+  if(tsh){ const x=(s.hist||[])[+tsh.dataset.hi]; if(!x||!x.marks||!x.start) return;
+    const d=teamOldData(s,x);
+    teamShareCard({...s,start:x.start},tsh,()=>rosterCardBlob({name:s.name,label:TM(s.team).name.toUpperCase()+" TEAM",range:yy(x.start)+" → "+yy(x.end||monthEnd(x.start)),ks:d.ks,m:d.m,frozen:false,doneText:"MONTH COMPLETE"})); return; }
   if(e.target.closest(".fo-open")){ TOLD=s.id; renderTeam(); return; }
   if(e.target.closest(".fo-no")){ TOLD=null; renderTeam(); return; }
   if(e.target.closest(".fo-save")){
