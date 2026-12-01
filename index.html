@@ -297,6 +297,17 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
     <div class="flist" id="fitList"></div>
     <p class="note">Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Each ✗ adds a make-up Tuesday at the end. Tap a name to renew it from a new Tuesday. Orange name = 1 session left or finished.</p>
     <div class="flast" id="fitLast" hidden></div>
+    <details class="pvEd" id="fitSheetW"><summary class="x">Sheet</summary>
+      <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <form class="row" id="fsSetF" novalidate>
+          <label style="flex:1 1 100px">Price<input id="fsPrice" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label style="flex:1 1 90px">Your %<input id="fsPct" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+          <button class="btn" type="submit" style="flex:0 0 auto">Save</button>
+        </form>
+        <div id="fitSheet"></div>
+        <button class="btn alt" type="button" id="fsShare" style="align-self:flex-start">Share sheet</button>
+      </div>
+    </details>
     <details class="pvEd" id="fitStatW"><summary class="x">Monthly stats</summary>
       <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"><label>Month<select id="fitStatM"></select></label><div id="fitStat"></div></div>
     </details>
@@ -888,7 +899,7 @@ $("tStatM").addEventListener("change",e=>{ STATM.t=e.target.value; renderTeam();
 $("fitStatM").addEventListener("change",e=>{ STATM.f=e.target.value; renderFit(); });
 
 /* FITNESS GROUP */
-let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null, FITHIST=null;
+let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null, FITHIST=null, FSET={price:0,pct:0};
 const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return keyOf(d);};
 const ddmm=k=>{const d=parse(k);return pad(d.getDate())+"/"+pad(d.getMonth()+1);};
 function lastTue(){const d=new Date(CY,CM,now.getDate());while(d.getDay()!==2)d.setDate(d.getDate()-1);return keyOf(d);}
@@ -1022,6 +1033,7 @@ function renderFit(){
   $("fitSum").innerHTML=`<span>Trainees: <b>${rows.length}</b></span><span>Need renewal soon: <b>${soon}</b></span>`;
   $("fitTab").classList.toggle("due",soon>0);
   fitStats(rows);
+  renderFitSheet();
   renderDue();
 }
 $("fitList").addEventListener("click",async e=>{
@@ -1099,6 +1111,93 @@ $("fitTitleF").addEventListener("submit",async e=>{
   const old=FITTITLE; FITTITLE=v; renderFit();
   if(db){ try{ await db.doc("settings/fitness").set({title:v}); }catch(x){ FITTITLE=old; renderFit(); fail("Not saved. Try again."); } }
 });
+/* FITNESS SHEET — every trainee with all their subscriptions (old + current) and how many times they renewed.
+   Price and % are kept in settings/fitsheet (its own document, so renaming the tab never wipes them). */
+function fitSheetData(){
+  const out=[...FIT].sort((a,b)=>(a.order||0)-(b.order||0)).map(t=>{
+    const h=fitHistSorted(t), unrec=Math.max(0,(+t.renewals||0)-h.length), subs=[];
+    h.forEach((x,k)=>{ const n=x.marks?x.marks.length:(+x.n||4);
+      subs.push({no:unrec+k+1,start:x.start||"",end:x.start?(x.end||(x.marks?(fitKeys({start:x.start,frozen:t.frozen||[]},n).pop()||x.start):addDays(x.start,7*(n-1)))):"",
+        p:x.marks?x.marks.filter(v=>v==="p").length:(+x.p||0),a:x.marks?x.marks.filter(v=>v==="a").length:(+x.a||0)}); });
+    const m=fitMarks(t), ks=t.start?fitKeys(t,m.length):[];
+    subs.push({no:unrec+h.length+1,start:t.start||"",end:t.freeze?"Frozen":(ks[ks.length-1]||""),p:m.filter(v=>v==="p").length,a:m.filter(v=>v==="a").length,cur:true,unpaid:!!t.unpaid});
+    return {name:t.name,ren:unrec+h.length,unrec,subs,total:unrec+h.length+1};
+  });
+  const subs=out.reduce((s,t)=>s+t.total,0), unpaid=out.filter(t=>t.subs.some(x=>x.unpaid)).length;
+  return {list:out,subs,unpaid,paid:subs-unpaid};
+}
+const fsYY=k=>!k?"—":k==="Frozen"?"Frozen":ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
+const fsNum=v=>(Math.round(v*100)/100).toLocaleString("en-US");
+function fsMoney(d){ const pr=+FSET.price||0, pc=+FSET.pct||0; if(!pr) return null; const tot=d.paid*pr; return {tot,mine:tot*pc/100}; }
+function renderFitSheet(){
+  const box=$("fitSheet"); if(!box) return;
+  if(document.activeElement!==$("fsPrice")) $("fsPrice").value=+FSET.price?FSET.price:"";
+  if(document.activeElement!==$("fsPct")) $("fsPct").value=+FSET.pct?FSET.pct:"";
+  const d=fitSheetData(), mo=fsMoney(d);
+  if(!d.list.length){ box.innerHTML=`<p class="empty">No trainees yet.</p>`; $("fsShare").hidden=true; return; }
+  $("fsShare").hidden=false;
+  let html=`<div class="flast"><span>Trainees <b>${d.list.length}</b></span><span>Subscriptions <b>${d.subs}</b></span><span>Paid <b>${d.paid}</b></span>${d.unpaid?`<span class="bad">Unpaid <b>${d.unpaid}</b></span>`:""}</div>`;
+  if(mo) html+=`<div class="flast"><span>Total <b>${fsNum(mo.tot)}</b></span><span>Your ${fsNum(+FSET.pct||0)}% <b>${fsNum(mo.mine)}</b></span></div>`;
+  else html+=`<p class="note" style="margin:0">Enter the price and your % above to see the money.</p>`;
+  html+=d.list.map((t,i)=>`<div class="fsT"><div class="fh cur"><b>${i+1}</b><span class="fsN" style="font-weight:700"></span><span class="fhs">Renewed ×${t.ren} · ${t.total} sub${t.total>1?"s":""}</span><span></span></div>`
+    +t.subs.slice().reverse().map(x=>`<div class="fh"><b>#${x.no}</b><span>${fsYY(x.start)} → ${fsYY(x.end)}</span><span class="fhs">✓ ${x.p} · ✗ ${x.a}${x.cur?" · now":""}</span>${x.unpaid?`<span class="unpb">Unpaid</span>`:"<span></span>"}</div>`).join("")
+    +(t.unrec?`<p class="note" style="margin:0 0 0 42px">#1${t.unrec>1?"–#"+t.unrec:""}: older renewal${t.unrec>1?"s":""} without details.</p>`:"")+`</div>`).join("");
+  box.innerHTML=html;
+  box.querySelectorAll(".fsN").forEach((el,i)=>el.textContent=d.list[i].name);
+}
+$("fsSetF").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const price=parseFloat($("fsPrice").value||"0"), pct=parseFloat($("fsPct").value||"0");
+  if(!(price>=0)||!(pct>=0&&pct<=100)){ fail("Check the price and the % (0 to 100)."); return; }
+  const old={...FSET}; FSET={price,pct}; renderFitSheet(); document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  try{ await db.doc("settings/fitsheet").set({price,pct}); }catch(x){ FSET=old; renderFitSheet(); fail("Not saved. Try again."); }
+});
+/* the sheet as one image (then image or PDF from the same preview as the cards) */
+async function fitSheetBlob(){
+  const d=fitSheetData(), mo=fsMoney(d), FF=CARD_FF, W=1080, PAD=48, RH=46, HH=58;
+  const BLUE="#1F5FBF", INK="#0F1C2C", MUTED="#5D6B7D", OK="#1B7A4C", BAD="#B23A2E";
+  try{await Promise.all([document.fonts.load('400 24px "IBM Plex Sans"'),document.fonts.load('600 24px "IBM Plex Sans"')]);}catch(e){}
+  const lines=d.list.reduce((s,t)=>s+t.subs.length+(t.unrec?1:0),0);
+  const H=PAD+90+24+(mo?130:76)+24+d.list.length*(HH+10)+lines*RH+PAD;
+  const SC=Math.max(.5,Math.min(2,Math.sqrt(15e6/(W*H)),15000/H));
+  const cv=document.createElement("canvas"); cv.width=Math.round(W*SC); cv.height=Math.round(H*SC);
+  const ctx=cv.getContext("2d"); ctx.scale(SC,SC); ctx.textBaseline="alphabetic";
+  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};
+  ctx.fillStyle="#F4F8FF"; ctx.fillRect(0,0,W,H);
+  let y=PAD;
+  ctx.font="italic 600 46px "+FF; const t1=(FITTITLE||"Fitness").toUpperCase()+" SHEET", tw=Math.min(W-2*PAD-260,ctx.measureText(t1).width);
+  rr(PAD,y,tw+56,90,24); ctx.fillStyle=BLUE; ctx.fill(); ctx.fillStyle="#fff"; ctx.fillText(t1,PAD+28,y+62,W-2*PAD-300);
+  ctx.fillStyle=MUTED; ctx.font="400 24px "+FF; ctx.textAlign="right"; ctx.fillText(yy(todayKey),W-PAD,y+58); ctx.textAlign="left";
+  y+=90+24;
+  const sh=mo?130:76; rr(PAD,y,W-2*PAD,sh,22); ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#D5E2F5"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle=INK; ctx.font="600 28px "+FF;
+  ctx.fillText(`Trainees ${d.list.length}   ·   Subscriptions ${d.subs}   ·   Paid ${d.paid}${d.unpaid?"   ·   Unpaid "+d.unpaid:""}`,PAD+28,y+48,W-2*PAD-56);
+  if(mo){ ctx.fillStyle=BLUE; ctx.font="600 30px "+FF; ctx.fillText(`Total ${fsNum(mo.tot)}   ·   Your ${fsNum(+FSET.pct||0)}% = ${fsNum(mo.mine)}`,PAD+28,y+102,W-2*PAD-56); }
+  y+=sh+24;
+  d.list.forEach((t,i)=>{
+    rr(PAD,y,W-2*PAD,HH,16); ctx.fillStyle="#E3EDFC"; ctx.fill();
+    ctx.fillStyle=INK; ctx.font="600 28px "+FF; ctx.fillText(`${i+1}.  ${t.name}`,PAD+22,y+39,W-2*PAD-330);
+    ctx.fillStyle=BLUE; ctx.font="600 24px "+FF; ctx.textAlign="right"; ctx.fillText(`Renewed ×${t.ren}  ·  ${t.total} sub${t.total>1?"s":""}`,W-PAD-22,y+38); ctx.textAlign="left";
+    y+=HH+10;
+    t.subs.slice().reverse().forEach(x=>{
+      ctx.fillStyle=MUTED; ctx.font="600 22px "+FF; ctx.fillText("#"+x.no,PAD+30,y+30);
+      ctx.fillStyle=INK; ctx.font="400 24px "+FF; ctx.fillText(`${fsYY(x.start)} → ${fsYY(x.end)}`,PAD+110,y+30);
+      ctx.fillStyle=OK; ctx.font="600 24px "+FF; ctx.fillText("✓ "+x.p,PAD+520,y+30);
+      ctx.fillStyle=BAD; ctx.fillText("✗ "+x.a,PAD+620,y+30);
+      if(x.cur){ ctx.fillStyle=MUTED; ctx.font="400 22px "+FF; ctx.fillText("now",PAD+720,y+30); }
+      if(x.unpaid){ ctx.font="600 20px "+FF; const uw=ctx.measureText("UNPAID").width+22; rr(W-PAD-uw-10,y+6,uw,32,8); ctx.fillStyle=BAD; ctx.fill(); ctx.fillStyle="#fff"; ctx.fillText("UNPAID",W-PAD-uw+1,y+29); }
+      ctx.strokeStyle="#E6EDF7"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(PAD+30,y+RH-4); ctx.lineTo(W-PAD-10,y+RH-4); ctx.stroke();
+      y+=RH; });
+    if(t.unrec){ ctx.fillStyle=MUTED; ctx.font="italic 400 21px "+FF; ctx.fillText(`#1${t.unrec>1?"–#"+t.unrec:""}: older renewal${t.unrec>1?"s":""} without details`,PAD+30,y+30); y+=RH; }
+  });
+  return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"));
+}
+$("fsShare").onclick=async()=>{
+  const b=$("fsShare"), old=b.textContent; b.disabled=true; b.textContent="Preparing…";
+  try{ const blob=await fitSheetBlob(); cardOverlay(blob,"Fitness-Sheet-"+todayKey+".png"); }
+  catch(e){ fail("Couldn't make the sheet. Try again."); }
+  finally{ b.disabled=false; b.textContent=old; }
+};
 $("fitStart").innerHTML=tueOptions(lastTue());
 renderFit();
 
@@ -1563,6 +1662,7 @@ async function startData(){
   db.collection("team_swimmers").onSnapshot(snap=>{ SW=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.name&&s.start&&TM(s.team)); renderTeam(); },()=>fail("Lost connection to your saved data. Reload the page."));
   db.collection("fit").onSnapshot(snap=>{ FIT=snap.docs.map(d=>({id:d.id,...d.data()})).filter(t=>t.name); renderFit(); },()=>fail("Lost connection to your saved data. Reload the page."));
   db.doc("settings/fitness").onSnapshot(snap=>{ const d=snap.exists?snap.data():null; FITTITLE=(d&&d.title)||"Fitness"; renderFit(); applyTabOrder(); },()=>{});
+  db.doc("settings/fitsheet").onSnapshot(snap=>{ const d=snap.exists?snap.data():null; FSET={price:+(d&&d.price)||0,pct:+(d&&d.pct)||0}; renderFitSheet(); },()=>{});
   db.collection("privates").onSnapshot(snap=>{
     PRIV=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name&&p.col&&p.pcol);
     buildPrivates(PRIV); applyTabOrder();
