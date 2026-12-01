@@ -162,6 +162,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .day.miss .tog{border:2px dashed var(--warn);background:var(--goldtint)}
 .nmk+.day{border-top:0}
 .foot{display:flex;flex-direction:column;gap:12px}
+.topb{display:flex;align-items:center;gap:8px}
+.topb:has(#outBtn[hidden]) #setBtn{display:none}
+.gear{font-size:18px;line-height:1;padding:5px 10px}
+.gear[aria-expanded="true"]{border-color:var(--blue);color:var(--blue)}
+#setWrap{margin-bottom:12px}
+.setHd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setHd b{font:700 17px var(--display)}
 .arow{display:grid;grid-template-columns:28px minmax(0,1fr) 80px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .arow:first-child{border-top:0}
 .arow .an{font-weight:600;overflow-wrap:anywhere}
@@ -234,7 +241,7 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
 <div class="bgfx" aria-hidden="true"></div>
 <div class="wrap">
-  <div class="top"><h1>TEAM</h1><button class="x" type="button" id="outBtn" hidden>Sign out</button></div>
+  <div class="top"><h1>TEAM</h1><span class="topb"><button class="x gear" type="button" id="setBtn" aria-label="Settings" aria-expanded="false">⚙</button><button class="x" type="button" id="outBtn" hidden>Sign out</button></span></div>
   <p class="warn" id="fail" role="alert" hidden></p>
 
   <form class="card login" id="login" novalidate hidden>
@@ -247,6 +254,22 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
   <p class="note" id="booting" style="text-align:center">Loading…</p>
 
   <div id="app" class="wrap" hidden>
+
+  <!-- SETTINGS — opened by the ⚙ button next to Sign out -->
+  <div class="foot card" id="setWrap" hidden>
+    <div class="setHd"><b>Settings</b><button class="x" type="button" id="setClose">Close</button></div>
+    <details class="pvEd" id="arrWrap"><summary class="x">Arrange tabs</summary>
+      <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <p class="note">Type the position for each tab, then save. The + tab always stays last.</p>
+        <div id="arrList"></div>
+        <div class="row" style="align-items:center"><button class="btn" type="button" id="arrSave" style="flex:0 0 auto">Save order</button><p class="err" id="arrErr" hidden></p></div>
+      </div>
+    </details>
+    <div class="bk"><button class="x" type="button" id="bkBtn">Download backup</button><label class="x imp">Import backup<input type="file" id="impFile" accept=".json,application/json" hidden></label><span class="note" id="bkMsg" hidden></span></div>
+    <div class="card" id="impBox" hidden><p class="note" id="impInfo"></p><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="impGo" style="flex:0 0 auto">Confirm import</button><button class="x" type="button" id="impNo" style="flex:0 0 auto">Cancel</button></div></div>
+    <div class="bk" style="margin-top:8px"><label class="x imp">Restore missing<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
+    <div class="card" id="rstBox" hidden><p class="note" id="rstInfo"></p><div id="rstList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="rstGo" style="flex:0 0 auto">Confirm</button><button class="x" type="button" id="rstNo" style="flex:0 0 auto">Cancel</button></div></div>
+  </div>
 
   <div id="dueWrap" hidden>
     <div class="duebar">
@@ -343,19 +366,6 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
     </form>
   </section>
 
-  <div class="foot">
-    <details class="pvEd" id="arrWrap"><summary class="x">Arrange tabs</summary>
-      <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
-        <p class="note">Type the position for each tab, then save. The + tab always stays last.</p>
-        <div id="arrList"></div>
-        <div class="row" style="align-items:center"><button class="btn" type="button" id="arrSave" style="flex:0 0 auto">Save order</button><p class="err" id="arrErr" hidden></p></div>
-      </div>
-    </details>
-    <div class="bk"><button class="x" type="button" id="bkBtn">Download backup</button><label class="x imp">Import backup<input type="file" id="impFile" accept=".json,application/json" hidden></label><span class="note" id="bkMsg" hidden></span></div>
-    <div class="card" id="impBox" hidden><p class="note" id="impInfo"></p><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="impGo" style="flex:0 0 auto">Confirm import</button><button class="x" type="button" id="impNo" style="flex:0 0 auto">Cancel</button></div></div>
-    <div class="bk" style="margin-top:8px"><label class="x imp">Restore missing<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-    <div class="card" id="rstBox" hidden><p class="note" id="rstInfo"></p><div id="rstList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="rstGo" style="flex:0 0 auto">Confirm</button><button class="x" type="button" id="rstNo" style="flex:0 0 auto">Cancel</button></div></div>
-  </div>
   </div>
 </div>
 
@@ -1701,6 +1711,10 @@ $("login").addEventListener("submit",async e=>{
   btn.disabled=false; btn.textContent="Sign in";
 });
 let outArm=false;
+/* ⚙ Settings: Arrange tabs, backup, import and restore, shown above the tabs only when opened */
+function setOpen(on){ $("setWrap").hidden=!on; $("setBtn").setAttribute("aria-expanded",on?"true":"false"); if(on) $("setWrap").scrollIntoView({block:"start",behavior:"smooth"}); }
+$("setBtn").onclick=()=>setOpen($("setWrap").hidden);
+$("setClose").onclick=()=>setOpen(false);
 $("outBtn").onclick=()=>{
   const b=$("outBtn");
   if(!outArm){outArm=true;b.textContent="Sure? Tap again";setTimeout(()=>{outArm=false;b.textContent="Sign out"},3000);return;}
