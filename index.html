@@ -163,12 +163,55 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .nmk+.day{border-top:0}
 .foot{display:flex;flex-direction:column;gap:12px}
 .topb{display:flex;align-items:center;gap:8px}
-.topb:has(#outBtn[hidden]) #setBtn{display:none}
-.gear{font-size:18px;line-height:1;padding:5px 10px}
+body:has(#app[hidden]) #setBtn{display:none}
+.gear{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;color:var(--ink)}
+.gear svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gear[aria-expanded="true"]{border-color:var(--blue);color:var(--blue)}
-#setWrap{margin-bottom:12px}
+/* settings page (same layout as GYM) */
+.setOv{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.setPg{max-width:560px;margin:0 auto}
 .setHd{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.setHd b{font:700 17px var(--display)}
+.setHd h2{margin:0;font:700 26px var(--display);color:var(--ink)}
+.setHd .x{font-weight:700;color:var(--blue);border-color:var(--blue);padding:6px 14px;border-radius:10px;font-size:14px}
+.sgp{display:flex;align-items:center;gap:14px;margin:16px 0 6px;padding:16px;border-radius:18px;
+  background:linear-gradient(140deg,var(--tint),var(--card));border:1px solid var(--line)}
+.sga{flex:0 0 auto;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font:800 22px var(--display);
+  background:linear-gradient(160deg,#2A6FD0,#1A4F9E);color:#fff;box-shadow:0 6px 16px rgba(31,95,191,.28)}
+.sgn{flex:1;min-width:0}
+.sgn b{display:block;font:800 18px var(--display);color:var(--ink)}
+.sgn small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.sgh{margin:20px 6px 7px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.sgg{border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.sgr{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;background:none;border:0;margin:0;
+  border-top:1px solid var(--line);color:var(--ink);font:15px var(--body);text-align:start;cursor:pointer;list-style:none;box-sizing:border-box}
+.sgg>.sgr:first-child,.sgg>details:first-child>.sgr{border-top:0}
+.sgg>details+.sgr,.sgg>.sgr+details>.sgr{border-top:1px solid var(--line)}
+.sgr::-webkit-details-marker{display:none}
+.sgr:active{background:var(--tint)}
+.sgi{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--tint);color:var(--blue)}
+.sgi svg,.dueb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sgr .stl{flex:1;min-width:0;font-weight:600}
+.sgc{flex:0 0 auto;color:var(--muted);font-size:22px;line-height:1;transition:transform .15s}
+details[open]>.sgr .sgc{transform:rotate(90deg)}
+.sgr.danger .stl{color:var(--bad)}
+.sgr.danger .sgi{background:var(--badtint);color:var(--bad)}
+.sgr.arm{background:var(--badtint)}
+.sgin{display:flex;flex-direction:column;gap:8px;padding:4px 14px 14px}
+.sgf{margin:18px 6px 0;color:var(--muted);font-size:12px;line-height:1.6;text-align:center}
+body.setOn{overflow:hidden}
+/* renewals due: three cards with an icon, a label and the count */
+.duebar{display:flex;flex-wrap:wrap;gap:8px}
+.dueb{display:inline-flex;align-items:center;gap:9px;padding:7px 8px 7px 7px;border-radius:14px;cursor:pointer;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);font:600 13.5px var(--body);box-shadow:0 1px 2px rgba(15,28,44,.06)}
+.dueb .di{width:28px;height:28px;border-radius:9px;display:grid;place-items:center}
+.dueb .dn{min-width:26px;height:24px;padding:0 7px;border-radius:8px;display:grid;place-items:center;font:700 13px var(--display);font-variant-numeric:tabular-nums}
+.dueb.over .di{background:var(--goldtint);color:var(--warn)} .dueb.over .dn{background:var(--warn);color:#fff}
+.dueb.left .di{background:var(--tint);color:var(--blue)} .dueb.left .dn{background:var(--blue);color:#fff}
+.dueb.unp .di{background:var(--badtint);color:var(--bad)} .dueb.unp .dn{background:var(--bad);color:#fff}
+.dueb.on.over{border-color:var(--warn);background:var(--goldtint)}
+.dueb.on.left{border-color:var(--blue);background:var(--tint)}
+.dueb.on.unp{border-color:var(--bad);background:var(--badtint)}
 .arow{display:grid;grid-template-columns:28px minmax(0,1fr) 80px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .arow:first-child{border-top:0}
 .arow .an{font-weight:600;overflow-wrap:anywhere}
@@ -241,7 +284,7 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
 <div class="bgfx" aria-hidden="true"></div>
 <div class="wrap">
-  <div class="top"><h1>TEAM</h1><span class="topb"><button class="x gear" type="button" id="setBtn" aria-label="Settings" aria-expanded="false">⚙</button><button class="x" type="button" id="outBtn" hidden>Sign out</button></span></div>
+  <div class="top"><h1>TEAM</h1><span class="topb"><button class="x gear" type="button" id="setBtn" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
   <p class="warn" id="fail" role="alert" hidden></p>
 
   <form class="card login" id="login" novalidate hidden>
@@ -255,27 +298,43 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
   <div id="app" class="wrap" hidden>
 
-  <!-- SETTINGS — opened by the ⚙ button next to Sign out -->
-  <div class="foot card" id="setWrap" hidden>
-    <div class="setHd"><b>Settings</b><button class="x" type="button" id="setClose">Close</button></div>
-    <details class="pvEd" id="arrWrap"><summary class="x">Arrange tabs</summary>
-      <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
-        <p class="note">Type the position for each tab, then save. The + tab always stays last.</p>
-        <div id="arrList"></div>
-        <div class="row" style="align-items:center"><button class="btn" type="button" id="arrSave" style="flex:0 0 auto">Save order</button><p class="err" id="arrErr" hidden></p></div>
-      </div>
-    </details>
-    <div class="bk"><button class="x" type="button" id="bkBtn">Download backup</button><label class="x imp">Import backup<input type="file" id="impFile" accept=".json,application/json" hidden></label><span class="note" id="bkMsg" hidden></span></div>
-    <div class="card" id="impBox" hidden><p class="note" id="impInfo"></p><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="impGo" style="flex:0 0 auto">Confirm import</button><button class="x" type="button" id="impNo" style="flex:0 0 auto">Cancel</button></div></div>
-    <div class="bk" style="margin-top:8px"><label class="x imp">Restore missing<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-    <div class="card" id="rstBox" hidden><p class="note" id="rstInfo"></p><div id="rstList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="rstGo" style="flex:0 0 auto">Confirm</button><button class="x" type="button" id="rstNo" style="flex:0 0 auto">Cancel</button></div></div>
+  <!-- SETTINGS — a full page opened by the ⚙ button (same layout as GYM: a profile card and grouped rows) -->
+  <div class="setOv" id="setWrap" hidden role="dialog" aria-modal="true" aria-label="Settings">
+   <div class="setPg">
+    <div class="setHd"><h2>Settings</h2><button class="x" type="button" id="setClose">Done</button></div>
+    <div class="sgp"><span class="sga">T</span><span class="sgn"><b>TEAM</b><small id="setWho"></small></span></div>
+    <p class="sgh">Tabs</p>
+    <div class="sgg">
+      <details id="arrWrap"><summary class="sgr"><span class="sgi"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="stl">Arrange tabs</span><span class="sgc">›</span></summary>
+        <div class="sgin">
+          <p class="note">Type the position for each tab, then save. The + tab always stays last.</p>
+          <div id="arrList"></div>
+          <div class="row" style="align-items:center"><button class="btn" type="button" id="arrSave" style="flex:0 0 auto">Save order</button><p class="err" id="arrErr" hidden></p></div>
+        </div>
+      </details>
+    </div>
+    <p class="sgh">Your data</p>
+    <div class="sgg">
+      <button class="sgr" type="button" id="bkBtn"><span class="sgi"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="stl">Download backup</span><span class="sgc">›</span></button>
+      <label class="sgr"><span class="sgi"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg></span><span class="stl">Import backup</span><span class="sgc">›</span><input type="file" id="impFile" accept=".json,application/json" hidden></label>
+      <label class="sgr"><span class="sgi"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/></svg></span><span class="stl">Restore missing names</span><span class="sgc">›</span><input type="file" id="rstFile" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="note" id="bkMsg" hidden style="margin:8px 6px 0"></p>
+    <div class="card" id="impBox" hidden style="margin-top:8px"><p class="note" id="impInfo"></p><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="impGo" style="flex:0 0 auto">Confirm import</button><button class="x" type="button" id="impNo" style="flex:0 0 auto">Cancel</button></div></div>
+    <div class="card" id="rstBox" hidden style="margin-top:8px"><p class="note" id="rstInfo"></p><div id="rstList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="rstGo" style="flex:0 0 auto">Confirm</button><button class="x" type="button" id="rstNo" style="flex:0 0 auto">Cancel</button></div></div>
+    <p class="sgh">Account</p>
+    <div class="sgg">
+      <button class="sgr danger" type="button" id="outBtn" hidden><span class="sgi"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></span><span class="stl">Sign out</span></button>
+    </div>
+    <p class="sgf">Everything saves to your account as you tap. Open it from any device.</p>
+   </div>
   </div>
 
   <div id="dueWrap" hidden>
     <div class="duebar">
-      <button type="button" class="x" data-duek="over" hidden></button>
-      <button type="button" class="x" data-duek="left" hidden></button>
-      <button type="button" class="x dunp" data-duek="unpaid" hidden></button>
+      <button type="button" class="dueb over" data-duek="over" hidden></button>
+      <button type="button" class="dueb left" data-duek="left" hidden></button>
+      <button type="button" class="dueb unp" data-duek="unpaid" hidden></button>
     </div>
     <div class="card" id="dueList" style="margin-top:8px;padding:6px 14px" hidden></div>
   </div>
@@ -1243,11 +1302,7 @@ const yy=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
 const wd=k=>SHORT[parse(k).getDay()];
 let TCUR="safwa", SW=[], TOPEN=null, TEDIT=null, TOLD=null, TFED=null, THIST=null;
 (function(){ const st=document.createElement("style"); st.textContent=
-  `.duebar{display:flex;flex-wrap:wrap;gap:8px}
-   .duebar .x.on{border-color:var(--blue);color:var(--blue)}
-   .duebar .dunp{color:var(--bad);border-color:var(--bad)}
-   .duebar .dunp.on{color:var(--bad);border-color:var(--bad);background:var(--badtint)}
-   .unpb{font:700 11.5px var(--body);color:#fff;background:var(--bad);border-radius:6px;padding:1px 7px;white-space:nowrap}
+  `.unpb{font:700 11.5px var(--body);color:#fff;background:var(--bad);border-radius:6px;padding:1px 7px;white-space:nowrap}
    .unpr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
    .unpc{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--ink);flex:0 0 auto;cursor:pointer;min-height:42px}
    .unpc input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--bad)}
@@ -1477,9 +1532,12 @@ function renderDue(){
       if(left===1) L.left.push({...it,st:"1 session left"}); else if(left<=0) L.over.push({...it,st:"Finished"}); }
     if(t.unpaid) L.unpaid.push({...it,st:"Unpaid"}); });
   const lbl={over:"Month over",left:"1 session left",unpaid:"Unpaid"};
+  const ico={over:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>',
+    left:'<path d="M7 3h10M7 21h10M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9"/>',
+    unpaid:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>'};
   if(DUEK&&!L[DUEK].length) DUEK=null;
   document.querySelectorAll("#dueWrap [data-duek]").forEach(b=>{ const k=b.dataset.duek;
-    b.hidden=!L[k].length; b.textContent=`${lbl[k]} (${L[k].length})`; b.classList.toggle("on",DUEK===k); b.setAttribute("aria-expanded",DUEK===k?"true":"false");
+    b.hidden=!L[k].length; b.innerHTML=`<span class="di"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg></span><span>${lbl[k]}</span><span class="dn">${L[k].length}</span>`; b.classList.toggle("on",DUEK===k); b.setAttribute("aria-expanded",DUEK===k?"true":"false");
     b.onclick=()=>{ DUEK=DUEK===k?null:k; renderDue(); }; });
   $("dueWrap").hidden=!(L.over.length||L.left.length||L.unpaid.length);
   const out=DUEK?L[DUEK]:[];
@@ -1748,12 +1806,13 @@ $("login").addEventListener("submit",async e=>{
 });
 let outArm=false;
 /* ⚙ Settings: Arrange tabs, backup, import and restore, shown above the tabs only when opened */
-function setOpen(on){ $("setWrap").hidden=!on; $("setBtn").setAttribute("aria-expanded",on?"true":"false"); if(on) $("setWrap").scrollIntoView({block:"start",behavior:"smooth"}); }
+function setOpen(on){ $("setWrap").hidden=!on; document.body.classList.toggle("setOn",on); $("setBtn").setAttribute("aria-expanded",on?"true":"false");
+  if(on){ $("setWho").textContent=(auth.currentUser&&auth.currentUser.email)||"Signed in"; $("setWrap").scrollTop=0; } }
 $("setBtn").onclick=()=>setOpen($("setWrap").hidden);
 $("setClose").onclick=()=>setOpen(false);
 $("outBtn").onclick=()=>{
-  const b=$("outBtn");
-  if(!outArm){outArm=true;b.textContent="Sure? Tap again";setTimeout(()=>{outArm=false;b.textContent="Sign out"},3000);return;}
+  const b=$("outBtn"), l=b.querySelector(".stl")||b;
+  if(!outArm){outArm=true;b.classList.add("arm");l.textContent="Sure? Tap again to sign out";setTimeout(()=>{outArm=false;b.classList.remove("arm");l.textContent="Sign out"},3000);return;}
   signOut(auth);
 };
 </script>
