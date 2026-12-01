@@ -342,6 +342,8 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
     </details>
     <div class="bk"><button class="x" type="button" id="bkBtn">Download backup</button><label class="x imp">Import backup<input type="file" id="impFile" accept=".json,application/json" hidden></label><span class="note" id="bkMsg" hidden></span></div>
     <div class="card" id="impBox" hidden><p class="note" id="impInfo"></p><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="impGo" style="flex:0 0 auto">Confirm import</button><button class="x" type="button" id="impNo" style="flex:0 0 auto">Cancel</button></div></div>
+    <div class="bk" style="margin-top:8px"><label class="x imp">Restore missing<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
+    <div class="card" id="rstBox" hidden><p class="note" id="rstInfo"></p><div id="rstList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="rstGo" style="flex:0 0 auto">Confirm</button><button class="x" type="button" id="rstNo" style="flex:0 0 auto">Cancel</button></div></div>
   </div>
   </div>
 </div>
@@ -1496,6 +1498,33 @@ $("bkBtn").onclick=async()=>{
     setTimeout(()=>URL.revokeObjectURL(url),4000);
     msg.textContent="Backup saved: "+name; msg.style.color="var(--ok)"; msg.hidden=false;
   }catch(e){ msg.textContent="Backup didn't download. Try again."; msg.style.color="var(--bad)"; msg.hidden=false; }
+};
+/* RESTORE MISSING — from a backup, add back only the team swimmers and Fitness trainees that are not in the app now
+   (same id). Nobody who exists now is touched; Privates, tab order and the Fitness title are never touched. */
+let RST=[];
+$("rstFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; const msg=$("bkMsg"); msg.hidden=true; msg.style.color=""; $("rstBox").hidden=true; RST=[];
+  if(!f) return;
+  if(!GOT.has("team_swimmers")||!GOT.has("fit")){ msg.textContent="Still loading. Wait a moment and try again."; msg.style.color="var(--bad)"; msg.hidden=false; return; }
+  let j; try{ j=JSON.parse(await f.text()); if(j.app!=="TEAM"&&j.app!=="TAREK") throw 0; }
+  catch(x){ msg.textContent="That file isn't a TEAM or TAREK backup."; msg.style.color="var(--bad)"; msg.hidden=false; return; }
+  (j.swimmers||[]).filter(s=>s&&s.id&&s.name&&TM(s.team)&&!SW.some(x=>x.id===s.id)).forEach(s=>RST.push({path:"team_swimmers/"+s.id,data:tbody(s),name:s.name,grp:TM(s.team).name,start:s.start||""}));
+  (((j.fitness||{}).trainees)||[]).filter(t=>t&&t.id&&t.name&&!FIT.some(x=>x.id===t.id)).forEach(t=>{ const c={...t}; delete c.id; RST.push({path:"fit/"+t.id,data:c,name:t.name,grp:FITTITLE,start:t.start||""}); });
+  if(!RST.length){ msg.textContent="Nobody is missing: everyone in this backup is already here."; msg.style.color="var(--ok)"; msg.hidden=false; return; }
+  $("rstInfo").textContent=`${RST.length} name${RST.length>1?"s are":" is"} in this backup but not in the app now. Untick anyone you deleted on purpose, then Confirm. They come back as they were in the backup.`;
+  $("rstList").innerHTML=RST.map((r,i)=>`<label class="unpc" style="min-height:0"><input type="checkbox" data-ri="${i}" checked><span class="rnm"></span><small class="note" style="margin:0"></small></label>`).join("");
+  $("rstList").querySelectorAll("label").forEach((l,i)=>{ l.querySelector(".rnm").textContent=RST[i].name; l.querySelector("small").textContent=RST[i].grp+(RST[i].start?" · from "+ddmm(RST[i].start):""); });
+  $("rstBox").hidden=false;
+});
+$("rstNo").onclick=()=>{ RST=[]; $("rstBox").hidden=true; };
+$("rstGo").onclick=async()=>{
+  const pick=RST.filter((_,i)=>{ const c=$("rstList").querySelector(`[data-ri="${i}"]`); return c&&c.checked; });
+  const msg=$("bkMsg"), go=$("rstGo");
+  if(!pick.length){ msg.textContent="Nobody ticked."; msg.style.color="var(--bad)"; msg.hidden=false; return; }
+  go.disabled=true; go.textContent="Restoring…";
+  try{ await db.batchSet(pick.map(r=>[r.path,r.data])); msg.textContent=`Restored ${pick.length} name${pick.length>1?"s":""}.`; msg.style.color="var(--ok)"; $("rstBox").hidden=true; RST=[]; }
+  catch(x){ msg.textContent="Restore didn't finish. Try again."; msg.style.color="var(--bad)"; }
+  msg.hidden=false; go.disabled=false; go.textContent="Confirm";
 };
 /* IMPORT BACKUP — a TEAM backup, or the privates and Fitness from an old TAREK backup (BANK is skipped) */
 let IMP=null;
