@@ -294,6 +294,9 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
     <div class="sub" id="tSum"></div>
     <p class="nmk" id="tMiss" hidden></p>
     <div class="flist" id="tList"></div>
+    <details class="pvEd" id="tStopW" hidden><summary class="x" id="tStopSum">Stopped</summary>
+      <div class="card" id="tStopList" style="margin-top:8px;padding:6px 14px"></div>
+    </details>
     <p class="note" id="tHow"></p>
     <div class="flast" id="tLast" hidden></div>
     <details class="pvEd" id="tStatW"><summary class="x">Monthly stats</summary>
@@ -1217,10 +1220,12 @@ $("fsShare").onclick=async()=>{
 };
 /* STOPPED — trainees who stopped coming: off the main list and the due lists, still in the Sheet and the stats.
    t.stopped = the day they were moved here. "Back" returns them to the main list. */
-function renderFitStopped(list){
-  const w=$("fitStopW"); w.hidden=!list.length; if(!list.length){ w.open=false; return; }
-  $("fitStopSum").textContent=`Stopped (${list.length})`;
-  const box=$("fitStopList");
+function renderFitStopped(list){ renderStopped(list,"fitStopW","fitStopSum","fitStopList"); }
+/* the "Stopped (n)" box under a list — Fitness and the three teams share it */
+function renderStopped(list,wId,sId,bId){
+  const w=$(wId); w.hidden=!list.length; if(!list.length){ w.open=false; return; }
+  $(sId).textContent=`Stopped (${list.length})`;
+  const box=$(bId);
   box.innerHTML=list.map(t=>`<div class="fr" data-row="${t.id}" style="padding:7px 0"><div class="fn"><b class="fsn"></b>${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<small>since ${fsYY(t.stopped)}</small></div>
     <div style="display:flex;gap:6px">${t.unpaid?`<button type="button" class="btn fs-paid" style="padding:4px 10px">Paid</button>`:""}<button type="button" class="x fs-back">Back</button></div></div>`).join("");
   box.querySelectorAll(".fsn").forEach((el,i)=>el.textContent=list[i].name);
@@ -1325,7 +1330,7 @@ async function delSw(id){
 
 /* RENDER */
 function renderTabs(){
-  TEAMS.forEach(t=>{ const b=document.querySelector(`.tabs button[data-tab="${t.id}"]`); if(b) b.classList.toggle("due",SW.some(s=>s.team===t.id&&(isSoon(s)||teamEnded(s)))); });
+  TEAMS.forEach(t=>{ const b=document.querySelector(`.tabs button[data-tab="${t.id}"]`); if(b) b.classList.toggle("due",SW.some(s=>s.team===t.id&&!s.stopped&&(isSoon(s)||teamEnded(s)))); });
 }
 function teamEnded(s){ if(s.freeze) return false; const ks=teamKeys(s); return (ks.length?ks[ks.length-1]:teamEnd(s))<todayKey; }
 function isSoon(s){ if(s.freeze) return false; return teamKeys(s).filter(k=>k>=todayKey).length<=1; }
@@ -1401,7 +1406,7 @@ function histHtml(s){
 }
 function renderTeam(){
   renderTabs();
-  const T=TM(TCUR), rows=SW.filter(s=>s.team===TCUR).sort((a,b)=>(a.order||0)-(b.order||0));
+  const T=TM(TCUR), all=SW.filter(s=>s.team===TCUR).sort((a,b)=>(a.order||0)-(b.order||0)), rows=all.filter(s=>!s.stopped);
   let soon=0; const tmiss={};
   if(!rows.length) $("tList").innerHTML=`<p class="empty">No swimmers in ${T.name} yet. Open “Edit swimmers” below and add the first name.</p>`;
   else $("tList").innerHTML=rows.map((s,ix)=>{
@@ -1436,6 +1441,7 @@ function renderTeam(){
         <div class="row" style="align-items:center">
           <button type="button" class="btn fe-save" style="flex:0 0 auto">Save</button>
           ${s.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">Undo renew</button>`:""}
+          <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete swimmer</button>
         </div></div>`:"";
     return `<div class="fr${s.freeze?" held":sn?" soon":""}" data-row="${s.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
@@ -1449,7 +1455,8 @@ function renderTeam(){
   else $("tLast").hidden=true;
   $("tSum").innerHTML=`<span>Swimmers: <b>${rows.length}</b></span><span>Need renewal soon: <b>${soon}</b></span><span>${T.days.map(d=>SHORT[d]).join(" · ")} · 1 month card</span>`;
   $("tHow").textContent=`Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Blue frame = today. Yellow ! = a day that passed without a mark. Tap a name to share the card or renew it. Orange name = 1 session left or the month is over.`;
-  teamStats(rows);
+  renderStopped(all.filter(s=>s.stopped),"tStopW","tStopSum","tStopList");
+  teamStats(all);
   renderDue();
 }
 
@@ -1462,7 +1469,7 @@ function renderDue(){
   const L={over:[],left:[],unpaid:[]}, byOrder=(a,b)=>(a.order||0)-(b.order||0);
   TEAMS.forEach(T=>SW.filter(s=>s.team===T.id).sort(byOrder).forEach(s=>{
     const it={go:"t",id:s.id,tab:T.id,name:s.name,grp:T.name};
-    if(!s.freeze&&(isSoon(s)||teamEnded(s))){ const left=teamKeys(s).filter(k=>k>=todayKey).length;
+    if(!s.freeze&&!s.stopped&&(isSoon(s)||teamEnded(s))){ const left=teamKeys(s).filter(k=>k>=todayKey).length;
       if(left) L.left.push({...it,st:"1 session left"}); else L.over.push({...it,st:"Month over"}); }
     if(s.unpaid) L.unpaid.push({...it,st:"Unpaid"}); }));
   [...FIT].sort(byOrder).forEach(t=>{ const it={go:"f",id:t.id,tab:"fit",name:t.name,grp:FITTITLE};
@@ -1483,13 +1490,13 @@ function renderDue(){
 /* tap a name in a due list: open its tab and its Renew panel */
 function goDue(x){
   DUEK=null; renderDue();
-  if(x.go==="t"){ showTab(x.tab); TOPEN=x.id; TEDIT=null; TOLD=null; renderTeam(); }
+  if(x.go==="t"){ showTab(x.tab); const st=SW.find(z=>z.id===x.id); if(st&&st.stopped){ TOPEN=null; $("tStopW").open=true; } else TOPEN=x.id; TEDIT=null; TOLD=null; renderTeam(); }
   else{ showTab("fit"); const ft=FIT.find(z=>z.id===x.id); if(ft&&ft.stopped){ FITRENEW=null; $("fitStopW").open=true; } else FITRENEW=x.id; FITOPEN=null; renderFit(); }
-  const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"],#fitStopList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
+  const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"],#fitStopList .fr[data-row="${x.id}"],#tStopList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
 }
 
 async function teamMove(id,pos){
-  const s0=SW.find(x=>x.id===id), rows=SW.filter(s=>s.team===s0.team).sort((a,b)=>(a.order||0)-(b.order||0)), from=rows.findIndex(x=>x.id===id);
+  const s0=SW.find(x=>x.id===id), rows=SW.filter(s=>s.team===s0.team&&!s.stopped).sort((a,b)=>(a.order||0)-(b.order||0)), from=rows.findIndex(x=>x.id===id);
   pos=Math.min(Math.max(1,pos),rows.length)-1; if(from<0||from===pos) return;
   const [t]=rows.splice(from,1); rows.splice(pos,0,t);
   for(let i=0;i<rows.length;i++){ if(rows[i].order!==i+1) await teamSave(rows[i].id,{order:i+1}); }
@@ -1543,11 +1550,18 @@ $("tList").addEventListener("click",async e=>{
     if(pos>=1) await teamMove(s.id,pos); return;
   }
   if(e.target.closest(".fe-undo")&&s.prev){ TEDIT=null; teamSave(s.id,{marks:s.prev.marks,renewals:s.prev.renewals,start:s.prev.start,n:undefined,unpaid:!!s.prev.unpaid,...(s.prev.frozen?{frozen:s.prev.frozen}:{}),prev:null,hist:(s.hist||[]).slice(0,-1)}); return; }
+  const stp=e.target.closest(".fe-stop");
+  if(stp){ if(!armBtn(stp,"Stopped","Move to Stopped? Tap again")) return; TEDIT=null; TOPEN=null; teamSave(s.id,{stopped:todayKey}); return; }
   const del=e.target.closest(".fe-del");
   if(del){
     if(!del.classList.contains("arm")){ del.classList.add("arm"); del.textContent="Sure? Tap again"; setTimeout(()=>{ if(del.isConnected){del.classList.remove("arm"); del.textContent="Delete swimmer";} },3000); return; }
     TEDIT=null; delSw(s.id);
   }
+});
+$("tStopList").addEventListener("click",e=>{
+  const row=e.target.closest(".fr"); if(!row) return; const s=SW.find(x=>x.id===row.dataset.row); if(!s) return;
+  if(e.target.closest(".fs-back")){ teamSave(s.id,{stopped:null}); return; }
+  if(e.target.closest(".fs-paid")){ teamSave(s.id,{unpaid:false}); return; }
 });
 $("tAddF").addEventListener("submit",async e=>{
   e.preventDefault(); const er=$("tAddErr"); er.hidden=true;
