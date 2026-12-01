@@ -318,6 +318,9 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
     <div class="sub" id="fitSum"></div>
     <p class="nmk" id="fitMiss" hidden></p>
     <div class="flist" id="fitList"></div>
+    <details class="pvEd" id="fitStopW" hidden><summary class="x" id="fitStopSum">Stopped</summary>
+      <div class="card" id="fitStopList" style="margin-top:8px;padding:6px 14px"></div>
+    </details>
     <p class="note">Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Each ✗ adds a make-up Tuesday at the end. Tap a name to renew it from a new Tuesday. Orange name = 1 session left or finished.</p>
     <div class="flast" id="fitLast" hidden></div>
     <details class="pvEd" id="fitSheetW"><summary class="x">Sheet</summary>
@@ -986,7 +989,7 @@ function fitHist(t){
   return out;
 }
 async function fitMove(id,pos){
-  const rows=[...FIT].sort((a,b)=>(a.order||0)-(b.order||0)), from=rows.findIndex(x=>x.id===id);
+  const rows=[...FIT].filter(x=>!x.stopped).sort((a,b)=>(a.order||0)-(b.order||0)), from=rows.findIndex(x=>x.id===id);
   pos=Math.min(Math.max(1,pos),rows.length)-1; if(from<0||from===pos) return;
   const [t]=rows.splice(from,1); rows.splice(pos,0,t);
   for(let i=0;i<rows.length;i++){ if(rows[i].order!==i+1) await fitSave(rows[i].id,{order:i+1}); }
@@ -994,7 +997,7 @@ async function fitMove(id,pos){
 function renderFit(){
   $("fitTab").textContent=FITTITLE;
   if(document.activeElement!==$("fitTitle")) $("fitTitle").value=FITTITLE;
-  const list=$("fitList"), rows=[...FIT].sort((a,b)=>(a.order||0)-(b.order||0));
+  const all=[...FIT].sort((a,b)=>(a.order||0)-(b.order||0)), list=$("fitList"), rows=all.filter(t=>!t.stopped);
   let soon=0;
   if(!rows.length){ list.innerHTML=`<p class="empty">No trainees yet. Open “Edit trainees” below and add the first name.</p>`; }
   else list.innerHTML=rows.map((t,ix)=>{
@@ -1029,20 +1032,22 @@ function renderFit(){
         <div class="row" style="align-items:center">
           <button type="button" class="btn fe-save" style="flex:0 0 auto">Save</button>
           ${t.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">Undo renew</button>`:""}
+          <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete trainee</button>
         </div></div>`:"";
     return `<div class="fr${t.freeze?" held":isSoon?" soon":""}" data-row="${t.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${t.id}"></button>${+t.renewals?`<small>×${+t.renewals}</small>`:""}${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${t.id}">${FITOPEN===t.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${rnw}${ed}</div>`;
   }).join("");
   list.querySelectorAll(".fr").forEach(r=>{ const t=FIT.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=t.name; const ni=r.querySelector(".fe-name"); if(ni) ni.value=t.name; });
   const byDay={}, fmiss={};
-  FIT.forEach(t=>{ if(!t.start) return; const m=fitMarks(t), fk=fitKeys(t,m.length); m.forEach((x,i)=>{ const k=fk[i]; if(!k) return; if(!x){ if(k<todayKey) fmiss[k]=(fmiss[k]||0)+1; return; } (byDay[k]=byDay[k]||{p:0,a:0})[x]++; }); });
+  FIT.forEach(t=>{ if(!t.start||t.stopped) return; const m=fitMarks(t), fk=fitKeys(t,m.length); m.forEach((x,i)=>{ const k=fk[i]; if(!k) return; if(!x){ if(k<todayKey) fmiss[k]=(fmiss[k]||0)+1; return; } (byDay[k]=byDay[k]||{p:0,a:0})[x]++; }); });
   missLine($("fitMiss"),fmiss,true);
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("fitLast").innerHTML=`<span>Tue ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("fitLast").hidden=false; }
   else $("fitLast").hidden=true;
   $("fitSum").innerHTML=`<span>Trainees: <b>${rows.length}</b></span><span>Need renewal soon: <b>${soon}</b></span>`;
   $("fitTab").classList.toggle("due",soon>0);
-  fitStats(rows);
+  renderFitStopped(all.filter(t=>t.stopped));
+  fitStats(all);
   renderFitSheet();
   renderDue();
 }
@@ -1099,6 +1104,8 @@ $("fitList").addEventListener("click",async e=>{
     if(pos>=1) await fitMove(t.id,pos); return;
   }
   if(e.target.closest(".fe-undo")&&t.prev){ FITOPEN=null; fitSave(t.id,{marks:t.prev.marks,renewals:t.prev.renewals,start:t.prev.start||null,unpaid:!!t.prev.unpaid,prev:null,hist:(t.hist||[]).slice(0,-1)}); return; }
+  const stp=e.target.closest(".fe-stop");
+  if(stp){ if(!armBtn(stp,"Stopped","Move to Stopped? Tap again")) return; FITOPEN=null; FITRENEW=null; fitSave(t.id,{stopped:todayKey}); return; }
   const del=e.target.closest(".fe-del");
   if(del){
     if(!del.classList.contains("arm")){ del.classList.add("arm"); del.textContent="Sure? Tap again"; setTimeout(()=>{ if(del.isConnected){del.classList.remove("arm"); del.textContent="Delete trainee";} },3000); return; }
@@ -1131,7 +1138,7 @@ function fitSheetData(){
         p:x.marks?x.marks.filter(v=>v==="p").length:(+x.p||0),a:x.marks?x.marks.filter(v=>v==="a").length:(+x.a||0)}); });
     const m=fitMarks(t), ks=t.start?fitKeys(t,m.length):[];
     subs.push({no:unrec+h.length+1,start:t.start||"",end:t.freeze?"Frozen":(ks[ks.length-1]||""),p:m.filter(v=>v==="p").length,a:m.filter(v=>v==="a").length,cur:true,unpaid:!!t.unpaid});
-    return {name:t.name,ren:unrec+h.length,unrec,subs,total:unrec+h.length+1};
+    return {name:t.name,ren:unrec+h.length,unrec,subs,total:unrec+h.length+1,stopped:!!t.stopped};
   });
   const subs=out.reduce((s,t)=>s+t.total,0), unpaid=out.filter(t=>t.subs.some(x=>x.unpaid)).length;
   return {list:out,subs,unpaid,paid:subs-unpaid};
@@ -1146,10 +1153,10 @@ function renderFitSheet(){
   const d=fitSheetData(), mo=fsMoney(d);
   if(!d.list.length){ box.innerHTML=`<p class="empty">No trainees yet.</p>`; $("fsShare").hidden=true; return; }
   $("fsShare").hidden=false;
-  let html=`<div class="flast"><span>Trainees <b>${d.list.length}</b></span><span>Subscriptions <b>${d.subs}</b></span><span>Paid <b>${d.paid}</b></span>${d.unpaid?`<span class="bad">Unpaid <b>${d.unpaid}</b></span>`:""}</div>`;
+  let html=`<div class="flast"><span>Trainees <b>${d.list.length}</b></span>${d.list.some(t=>t.stopped)?`<span>Stopped <b>${d.list.filter(t=>t.stopped).length}</b></span>`:""}<span>Subscriptions <b>${d.subs}</b></span><span>Paid <b>${d.paid}</b></span>${d.unpaid?`<span class="bad">Unpaid <b>${d.unpaid}</b></span>`:""}</div>`;
   if(mo) html+=`<div class="flast"><span>Total <b>${fsNum(mo.tot)}</b></span><span>Your ${fsNum(+FSET.pct||0)}% <b>${fsNum(mo.mine)}</b></span></div>`;
   else html+=`<p class="note" style="margin:0">Enter the price and your % above to see the money.</p>`;
-  html+=d.list.map((t,i)=>`<div class="fsT"><div class="fh cur"><b>${i+1}</b><span class="fsN" style="font-weight:700"></span><span class="fhs">Renewed ×${t.ren} · ${t.total} sub${t.total>1?"s":""}</span><span></span></div>`
+  html+=d.list.map((t,i)=>`<div class="fsT"><div class="fh cur"><b>${i+1}</b><span class="fsN" style="font-weight:700"></span><span class="fhs">Renewed ×${t.ren} · ${t.total} sub${t.total>1?"s":""}</span>${t.stopped?`<span class="fhs" style="font-weight:700">Stopped</span>`:"<span></span>"}</div>`
     +t.subs.slice().reverse().map(x=>`<div class="fh"><b>#${x.no}</b><span>${fsYY(x.start)} → ${fsYY(x.end)}</span><span class="fhs">✓ ${x.p} · ✗ ${x.a}${x.cur?" · now":""}</span>${x.unpaid?`<span class="unpb">Unpaid</span>`:"<span></span>"}</div>`).join("")
     +(t.unrec?`<p class="note" style="margin:0 0 0 42px">#1${t.unrec>1?"–#"+t.unrec:""}: older renewal${t.unrec>1?"s":""} without details.</p>`:"")+`</div>`).join("");
   box.innerHTML=html;
@@ -1186,8 +1193,8 @@ async function fitSheetBlob(){
   y+=sh+24;
   d.list.forEach((t,i)=>{
     rr(PAD,y,W-2*PAD,HH,16); ctx.fillStyle="#E3EDFC"; ctx.fill();
-    ctx.fillStyle=INK; ctx.font="600 28px "+FF; ctx.fillText(`${i+1}.  ${t.name}`,PAD+22,y+39,W-2*PAD-330);
-    ctx.fillStyle=BLUE; ctx.font="600 24px "+FF; ctx.textAlign="right"; ctx.fillText(`Renewed ×${t.ren}  ·  ${t.total} sub${t.total>1?"s":""}`,W-PAD-22,y+38); ctx.textAlign="left";
+    ctx.fillStyle=INK; ctx.font="600 28px "+FF; ctx.fillText(`${i+1}.  ${t.name}`,PAD+22,y+39,W-2*PAD-(t.stopped?480:330));
+    ctx.fillStyle=BLUE; ctx.font="600 24px "+FF; ctx.textAlign="right"; ctx.fillText(`${t.stopped?"STOPPED  ·  ":""}Renewed ×${t.ren}  ·  ${t.total} sub${t.total>1?"s":""}`,W-PAD-22,y+38); ctx.textAlign="left";
     y+=HH+10;
     t.subs.slice().reverse().forEach(x=>{
       ctx.fillStyle=MUTED; ctx.font="600 22px "+FF; ctx.fillText("#"+x.no,PAD+30,y+30);
@@ -1208,6 +1215,21 @@ $("fsShare").onclick=async()=>{
   catch(e){ fail("Couldn't make the sheet. Try again."); }
   finally{ b.disabled=false; b.textContent=old; }
 };
+/* STOPPED — trainees who stopped coming: off the main list and the due lists, still in the Sheet and the stats.
+   t.stopped = the day they were moved here. "Back" returns them to the main list. */
+function renderFitStopped(list){
+  const w=$("fitStopW"); w.hidden=!list.length; if(!list.length){ w.open=false; return; }
+  $("fitStopSum").textContent=`Stopped (${list.length})`;
+  const box=$("fitStopList");
+  box.innerHTML=list.map(t=>`<div class="fr" data-row="${t.id}" style="padding:7px 0"><div class="fn"><b class="fsn"></b>${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<small>since ${fsYY(t.stopped)}</small></div>
+    <div style="display:flex;gap:6px">${t.unpaid?`<button type="button" class="btn fs-paid" style="padding:4px 10px">Paid</button>`:""}<button type="button" class="x fs-back">Back</button></div></div>`).join("");
+  box.querySelectorAll(".fsn").forEach((el,i)=>el.textContent=list[i].name);
+}
+$("fitStopList").addEventListener("click",e=>{
+  const row=e.target.closest(".fr"); if(!row) return; const t=FIT.find(x=>x.id===row.dataset.row); if(!t) return;
+  if(e.target.closest(".fs-back")){ fitSave(t.id,{stopped:null}); return; }
+  if(e.target.closest(".fs-paid")){ fitSave(t.id,{unpaid:false}); return; }
+});
 $("fitStart").innerHTML=tueOptions(lastTue());
 renderFit();
 
@@ -1444,7 +1466,7 @@ function renderDue(){
       if(left) L.left.push({...it,st:"1 session left"}); else L.over.push({...it,st:"Month over"}); }
     if(s.unpaid) L.unpaid.push({...it,st:"Unpaid"}); }));
   [...FIT].sort(byOrder).forEach(t=>{ const it={go:"f",id:t.id,tab:"fit",name:t.name,grp:FITTITLE};
-    if(!t.freeze){ const m=fitMarks(t), left=m.length-m.filter(Boolean).length;
+    if(!t.freeze&&!t.stopped){ const m=fitMarks(t), left=m.length-m.filter(Boolean).length;
       if(left===1) L.left.push({...it,st:"1 session left"}); else if(left<=0) L.over.push({...it,st:"Finished"}); }
     if(t.unpaid) L.unpaid.push({...it,st:"Unpaid"}); });
   const lbl={over:"Month over",left:"1 session left",unpaid:"Unpaid"};
@@ -1462,8 +1484,8 @@ function renderDue(){
 function goDue(x){
   DUEK=null; renderDue();
   if(x.go==="t"){ showTab(x.tab); TOPEN=x.id; TEDIT=null; TOLD=null; renderTeam(); }
-  else{ showTab("fit"); FITRENEW=x.id; FITOPEN=null; renderFit(); }
-  const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
+  else{ showTab("fit"); const ft=FIT.find(z=>z.id===x.id); if(ft&&ft.stopped){ FITRENEW=null; $("fitStopW").open=true; } else FITRENEW=x.id; FITOPEN=null; renderFit(); }
+  const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"],#fitStopList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
 }
 
 async function teamMove(id,pos){
