@@ -279,7 +279,32 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 .dlist .tog .a[aria-pressed="true"]{background:var(--badtint);border-color:var(--bad);color:var(--bad)}
 .dlist .day.miss .tog{background:transparent}
 .dlist .day.miss .tog button{background:var(--goldtint)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* LOOK 2 — segmented tabs, a card per person (avatar + progress bar), stat cards on top, a small pop on a mark */
+.tabs{gap:4px;padding:5px;border:1px solid var(--glassbd);box-shadow:var(--glassSh)}
+.tabs button,.tabs button:not([aria-selected="true"]){background:transparent;border:0;color:var(--muted);border-radius:10px;padding:8px 14px;transition:background .15s,color .15s}
+.tabs button[aria-selected="true"]{background:var(--blue);color:var(--card);box-shadow:0 4px 12px rgba(31,95,191,.28)}
+.tabs .addtab,.tabs .addtab:not([aria-selected="true"]){border:1.5px dashed var(--blue);color:var(--blue);padding:6px 12px}
+.flist{gap:12px}
+.flist .fr,.flist .fr:first-child{padding:14px 16px}
+.flist .fn{gap:8px}
+.flist .fno{background:none;min-width:0;height:auto;padding:0;color:var(--muted);font:600 12px var(--display)}
+.fav{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--body);color:#fff;background:hsl(var(--h) 55% 48%);box-shadow:0 2px 6px hsl(var(--h) 55% 35% / .3)}
+.fprog{grid-column:1/-1;height:6px;border-radius:4px;background:var(--strokeIn);overflow:hidden}
+.fprog i{display:block;height:100%;border-radius:4px;background:var(--okfill);transition:width .3s}
+.fprog.warn i{background:var(--warn)}
+.stwrap{display:flex;flex-direction:column;gap:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stc{display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:16px;min-width:0;background:var(--glass);border:1px solid var(--glassbd);box-shadow:var(--glassSh);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.stc .sti{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--blue);margin-bottom:4px}
+.stc .sti svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stc b{font:700 24px var(--display);line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+.stc small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stc.ok .sti{background:var(--oktint);color:var(--ok)}
+.stc.warn .sti{background:var(--goldtint);color:var(--warn)}
+.stc.warn b{color:var(--warn)}
+@keyframes fcpop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.fc.pop{animation:fcpop .28s ease-out}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
 <div class="bgfx" aria-hidden="true"></div>
@@ -350,7 +375,7 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
   <!-- TEAMS (Safwa / Sharks / Dolphin share one panel) -->
   <section class="panel" id="p-team">
-    <div class="sub" id="tSum"></div>
+    <div class="stwrap" id="tSum"></div>
     <p class="nmk" id="tMiss" hidden></p>
     <div class="flist" id="tList"></div>
     <details class="pvEd" id="tStopW" hidden><summary class="x" id="tStopSum">Stopped</summary>
@@ -377,7 +402,7 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 
   <!-- FITNESS GROUP -->
   <section class="panel" id="p-fit" hidden>
-    <div class="sub" id="fitSum"></div>
+    <div class="stwrap" id="fitSum"></div>
     <p class="nmk" id="fitMiss" hidden></p>
     <div class="flist" id="fitList"></div>
     <details class="pvEd" id="fitStopW" hidden><summary class="x" id="fitStopSum">Stopped</summary>
@@ -974,7 +999,15 @@ $("tStatM").addEventListener("change",e=>{ STATM.t=e.target.value; renderTeam();
 $("fitStatM").addEventListener("change",e=>{ STATM.f=e.target.value; renderFit(); });
 
 /* FITNESS GROUP */
-let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null, FITHIST=null, FSET={price:0,pct:0};
+let FIT=[], FITTITLE="Fitness", FITOPEN=null, FITRENEW=null, FITOLD=null, FFED=null, FITHIST=null, FSET={price:0,pct:0}, FPOP=null, TPOP=null;
+/* LOOK — shared bits for the team and Fitness cards */
+function initialOf(n){ const s=(n||"").trim(); return s?[...s][0].toUpperCase():"?"; }
+function avHtml(n){ let h=0; for(const ch of (n||"")) h=(h*31+ch.codePointAt(0))%360; return `<span class="fav" style="--h:${h}" aria-hidden="true"></span>`; }
+function progHtml(done,n,warn){ const pc=n?Math.min(100,Math.round(100*done/n)):0; return `<div class="fprog${warn?" warn":""}" aria-hidden="true"><i style="width:${pc}%"></i></div>`; }
+const STI={people:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 6.5a3 3 0 0 1 0 6M21 20a5 5 0 0 0-4-4.9"/>',
+  today:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9.5 15l2 2 3.5-4"/>',
+  renew:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>'};
+function statCards(list){ return `<div class="stats">`+list.map(c=>`<div class="stc${c.cls?" "+c.cls:""}"><span class="sti"><svg viewBox="0 0 24 24" aria-hidden="true">${STI[c.ic]}</svg></span><b>${c.v}</b><small>${c.l}</small></div>`).join("")+`</div>`; }
 const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return keyOf(d);};
 const ddmm=k=>{const d=parse(k);return pad(d.getDate())+"/"+pad(d.getMonth()+1);};
 function lastTue(){const d=new Date(CY,CM,now.getDate());while(d.getDay()!==2)d.setDate(d.getDate()-1);return keyOf(d);}
@@ -1068,7 +1101,7 @@ function renderFit(){
     const fk=fitKeys(t,m.length);
     if(isSoon) soon++;
     const boxes=m.map((x,i)=>{ const k=fk[i]||null, fz=!k&&!!t.freeze, td=k===todayKey, ms=!x&&k&&k<todayKey;
-      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${fz?" frz":""}" data-id="${t.id}" data-i="${i}" aria-label="Session ${i+1}">${k?`<span class="fw">${SHORT[parse(k).getDay()]}</span>`:(fz?`<span class="fw">Tue</span>`:"")}<span class="fd">${k?ddmm(k):(fz?"❄":"#"+(i+1))} <span class="fm">${x==="p"?"✓":x==="a"?"✗":""}</span>${ms?`<span class="fx">!</span>`:""}</span></button>`; }).join("");
+      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${fz?" frz":""}${FPOP===t.id+":"+i?" pop":""}" data-id="${t.id}" data-i="${i}" aria-label="Session ${i+1}">${k?`<span class="fw">${SHORT[parse(k).getDay()]}</span>`:(fz?`<span class="fw">Tue</span>`:"")}<span class="fd">${k?ddmm(k):(fz?"❄":"#"+(i+1))} <span class="fm">${x==="p"?"✓":x==="a"?"✗":""}</span>${ms?`<span class="fx">!</span>`:""}</span></button>`; }).join("");
     const end=t.freeze?frzBadge:(full?`<button type="button" class="frn" data-renew="${t.id}">Renew</button>`:`<span class="fct">${pres}/${nn}</span>`);
     const nextTue=(k=>k[m.length])(fitKeys(t,m.length+1))||(t.start?addDays(t.start,7*m.length):lastTue());
     const fmn=t.start?frzMin(t.start,fk,m,t):"", fv=fmn>todayKey?fmn:todayKey;
@@ -1097,16 +1130,19 @@ function renderFit(){
           <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete trainee</button>
         </div></div>`:"";
-    return `<div class="fr${t.freeze?" held":isSoon?" soon":""}" data-row="${t.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${t.id}"></button>${+t.renewals?`<small>×${+t.renewals}</small>`:""}${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${t.id}">${FITOPEN===t.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${rnw}${ed}</div>`;
+    return `<div class="fr${t.freeze?" held":isSoon?" soon":""}" data-row="${t.id}"><div class="fn"><span class="fno">${ix+1}</span>${avHtml(t.name)}<button type="button" class="fnm" data-rn="${t.id}"></button>${+t.renewals?`<small>×${+t.renewals}</small>`:""}${t.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${t.id}">${FITOPEN===t.id?"Close":"Edit"}</button></div>${end}${progHtml(filled,m.length,isSoon)}<div class="fbx">${boxes}</div>${rnw}${ed}</div>`;
   }).join("");
-  list.querySelectorAll(".fr").forEach(r=>{ const t=FIT.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=t.name; const ni=r.querySelector(".fe-name"); if(ni) ni.value=t.name; });
+  list.querySelectorAll(".fr").forEach(r=>{ const t=FIT.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=t.name; const av=r.querySelector(".fav"); if(av) av.textContent=initialOf(t.name); const ni=r.querySelector(".fe-name"); if(ni) ni.value=t.name; });
   const byDay={}, fmiss={};
   FIT.forEach(t=>{ if(!t.start||t.stopped) return; const m=fitMarks(t), fk=fitKeys(t,m.length); m.forEach((x,i)=>{ const k=fk[i]; if(!k) return; if(!x){ if(k<todayKey) fmiss[k]=(fmiss[k]||0)+1; return; } (byDay[k]=byDay[k]||{p:0,a:0})[x]++; }); });
   missLine($("fitMiss"),fmiss,true);
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("fitLast").innerHTML=`<span>Tue ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("fitLast").hidden=false; }
   else $("fitLast").hidden=true;
-  $("fitSum").innerHTML=`<span>Trainees: <b>${rows.length}</b></span><span>Need renewal soon: <b>${soon}</b></span>`;
+  { const exp=rows.filter(t=>t.start&&!t.freeze&&fitKeys(t,fitMarks(t).length).includes(todayKey)).length, tc=byDay[todayKey]||{p:0,a:0}, isDay=parse(todayKey).getDay()===2;
+    $("fitSum").innerHTML=statCards([{ic:"people",v:rows.length,l:"Trainees"},
+      {ic:"today",v:isDay?`${tc.p}<small style="font-size:14px">/${exp}</small>`:"—",l:isDay?`Today ✓${tc.p} ✗${tc.a}`:"No session today",cls:isDay?"ok":""},
+      {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}]); }
   $("fitTab").classList.toggle("due",soon>0);
   renderFitStopped(all.filter(t=>t.stopped));
   fitStats(all);
@@ -1115,7 +1151,7 @@ function renderFit(){
 }
 $("fitList").addEventListener("click",async e=>{
   const c=e.target.closest(".fc[data-id]");
-  if(c){ const t=FIT.find(x=>x.id===c.dataset.id); const m=fitMarks(t), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; fitSave(t.id,{marks:m}); return; }
+  if(c){ const t=FIT.find(x=>x.id===c.dataset.id); const m=fitMarks(t), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; FPOP=t.id+":"+i; setTimeout(()=>{ if(FPOP===t.id+":"+i) FPOP=null; },400); fitSave(t.id,{marks:m}); return; }
   const rn=e.target.closest("[data-renew],[data-rn]");
   if(rn){ const id=rn.dataset.renew||rn.dataset.rn; FITRENEW=FITRENEW===id?null:id; FITOPEN=null; renderFit(); return; }
   const shb=e.target.closest(".sh-go");
@@ -1468,7 +1504,7 @@ function renderTeam(){
     const m=marksOf(s), n=m.length, ks=teamKeys(s), filled=m.filter(Boolean).length, pres=m.filter(x=>x==="p").length;
     const ended=teamEnded(s), full=filled===n||ended, sn=isSoon(s)||ended; if(sn) soon++;
     const boxes=m.map((x,i)=>{ const td=ks[i]===todayKey, ms=!x&&ks[i]<todayKey; if(ms) tmiss[ks[i]]=(tmiss[ks[i]]||0)+1;
-      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}" data-id="${s.id}" data-i="${i}" aria-label="${wd(ks[i])} ${ddmm(ks[i])}"><span class="fw">${wd(ks[i])}</span><span class="fd">${ddmm(ks[i])}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}${ms?` <span class="fx">!</span>`:""}</span></button>`; }).join("");
+      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${TPOP===s.id+":"+i?" pop":""}" data-id="${s.id}" data-i="${i}" aria-label="${wd(ks[i])} ${ddmm(ks[i])}"><span class="fw">${wd(ks[i])}</span><span class="fd">${ddmm(ks[i])}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}${ms?` <span class="fx">!</span>`:""}</span></button>`; }).join("");
     const end=s.freeze?frzBadge:(full?`<button type="button" class="frn" data-rn="${s.id}">Renew</button>`:`<span class="fct">${pres}/${n}</span>`);
     const nextK=nextTrain(s.team,addDays(teamEnd(s),1));
     const fmn=frzMin(s.start,ks,m,s), fv=fmn>todayKey?fmn:todayKey;
@@ -1499,16 +1535,20 @@ function renderTeam(){
           <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete swimmer</button>
         </div></div>`:"";
-    return `<div class="fr${s.freeze?" held":sn?" soon":""}" data-row="${s.id}"><div class="fn"><span class="fno">${ix+1}</span><button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
+    return `<div class="fr${s.freeze?" held":sn?" soon":""}" data-row="${s.id}"><div class="fn"><span class="fno">${ix+1}</span>${avHtml(s.name)}<button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}${progHtml(filled,n,sn)}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
   }).join("");
-  $("tList").querySelectorAll(".fr").forEach(r=>{ const s=SW.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=s.name; const ni=r.querySelector(".fe-name"); if(ni) ni.value=s.name; });
+  $("tList").querySelectorAll(".fr").forEach(r=>{ const s=SW.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=s.name; const av=r.querySelector(".fav"); if(av) av.textContent=initialOf(s.name); const ni=r.querySelector(".fe-name"); if(ni) ni.value=s.name; });
   const byDay={};
   missLine($("tMiss"),tmiss,true);
   rows.forEach(s=>{ const m=marksOf(s), ks=teamKeys(s); m.forEach((x,i)=>{ if(!x) return; (byDay[ks[i]]=byDay[ks[i]]||{p:0,a:0})[x]++; }); });
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("tLast").innerHTML=`<span>${wd(lastDay)} ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("tLast").hidden=false; }
   else $("tLast").hidden=true;
-  $("tSum").innerHTML=`<span>Swimmers: <b>${rows.length}</b></span><span>Need renewal soon: <b>${soon}</b></span><span>${T.days.map(d=>SHORT[d]).join(" · ")} · 1 month card</span>`;
+  { const isDay=T.days.includes(parse(todayKey).getDay()), tc=byDay[todayKey]||{p:0,a:0}, exp=isDay?rows.filter(s=>!s.freeze&&teamKeys(s).includes(todayKey)).length:0;
+    $("tSum").innerHTML=statCards([{ic:"people",v:rows.length,l:"Swimmers"},
+      {ic:"today",v:isDay?`${tc.p}<small style="font-size:14px">/${exp}</small>`:"—",l:isDay?`Today ✓${tc.p} ✗${tc.a}`:"No training today",cls:isDay?"ok":""},
+      {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}])
+      +`<p class="note" style="margin:0 4px">${T.days.map(d=>SHORT[d]).join(" · ")} · 1 month card</p>`; }
   $("tHow").textContent=`Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Blue frame = today. Yellow ! = a day that passed without a mark. Tap a name to share the card or renew it. Orange name = 1 session left or the month is over.`;
   renderStopped(all.filter(s=>s.stopped),"tStopW","tStopSum","tStopList");
   teamStats(all);
@@ -1561,7 +1601,7 @@ async function teamMove(id,pos){
 }
 $("tList").addEventListener("click",async e=>{
   const c=e.target.closest(".fc[data-id]");
-  if(c){ const s=SW.find(x=>x.id===c.dataset.id), m=marksOf(s), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; teamSave(s.id,{marks:m}); return; }
+  if(c){ const s=SW.find(x=>x.id===c.dataset.id), m=marksOf(s), i=+c.dataset.i; m[i]=m[i]===""?"p":m[i]==="p"?"a":""; TPOP=s.id+":"+i; setTimeout(()=>{ if(TPOP===s.id+":"+i) TPOP=null; },400); teamSave(s.id,{marks:m}); return; }
   const rn=e.target.closest("[data-rn]");
   if(rn){ TOPEN=TOPEN===rn.dataset.rn?null:rn.dataset.rn; TEDIT=null; TOLD=null; renderTeam(); return; }
   const ed=e.target.closest("[data-edit]");
