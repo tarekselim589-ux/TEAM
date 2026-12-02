@@ -221,8 +221,12 @@ body.setOn{overflow:hidden}
 .duehd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
 .duehd b{font:700 17px var(--display)}
 .dueg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.dnc{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);cursor:pointer;text-align:start;font:inherit;color:var(--ink);min-width:0;box-shadow:0 1px 2px rgba(15,28,44,.05)}
-.dnc:active{transform:scale(.98)}
+.dnc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);text-align:start;font:inherit;color:var(--ink);min-width:0;box-shadow:0 1px 2px rgba(15,28,44,.05)}
+.dno{flex:1 1 120px;display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.dno:active{transform:scale(.98)}
+.dren{flex:0 0 auto;font:700 12.5px var(--body);padding:6px 12px;border-radius:9px;cursor:pointer;color:var(--blue);background:var(--tint);border:1.5px solid var(--blue)}
+.dren.arm{flex:1 1 100%;background:var(--okfill);border-color:var(--okfill);color:#fff}
+.dren:disabled{opacity:.5}
 .dnc .fav{width:34px;height:34px;font-size:15px}
 .dnc .t{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .dnc .t b{font:600 14.5px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -419,6 +423,11 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
 .lgi.p{background:var(--okfill)} .lgi.a{background:#D9473B}
 .lgi.ms{background:var(--goldtint);color:var(--warn);border:1.5px dashed var(--warn)}
 .lgi.td{background:transparent;border:2.5px solid var(--blue)}
+/* add many names; 3 absences in a row */
+textarea{font:15px var(--body);color:var(--ink);background:var(--glass2);border:1px solid var(--glassbd);border-radius:9px;padding:8px 10px;width:100%;resize:vertical;min-height:90px}
+.many summary{cursor:pointer;list-style:none;color:var(--blue);font-weight:600}
+.many summary::-webkit-details-marker{display:none}
+.nmk.abs{color:var(--bad);background:var(--badtint);border-color:rgba(220,70,60,.35)}
 /* soft slide-in when switching tabs */
 .panel.tin{animation:tabin .22s ease-out}
 @keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -499,6 +508,7 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
   <section class="panel" id="p-team">
     <div class="stwrap" id="tSum"></div>
     <p class="nmk" id="tMiss" hidden></p>
+    <p class="nmk abs" id="tAbs" hidden></p>
     <div class="tbar"><input type="search" class="find" id="tFind" placeholder="Search names" autocomplete="off" aria-label="Search names"></div>
     <div class="flist" id="tList"></div>
     <details class="pvEd" id="tStopW" hidden><summary class="x" id="tStopSum">Stopped</summary>
@@ -517,6 +527,9 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
           <label style="flex:1 1 0">Start date<input id="tStart" type="date"></label>
           <button class="btn" type="submit" style="flex:0 0 auto">Add</button>
         </form>
+        <details class="many"><summary class="note">+ Add many names at once</summary>
+          <div class="row" style="margin-top:6px;align-items:end"><label class="full">One name per line (they all start on the date above)<textarea id="tMany" rows="5" maxlength="3000"></textarea></label>
+          <button class="btn" type="button" id="tManyGo" style="flex:0 0 auto">Add all</button></div></details>
         <p class="err" id="tAddErr" hidden></p>
       </div>
     </details>
@@ -528,6 +541,7 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
   <section class="panel" id="p-fit" hidden>
     <div class="stwrap" id="fitSum"></div>
     <p class="nmk" id="fitMiss" hidden></p>
+    <p class="nmk abs" id="fitAbs" hidden></p>
     <div class="tbar"><input type="search" class="find" id="fitFind" placeholder="Search names" autocomplete="off" aria-label="Search names"></div>
     <div class="flist" id="fitList"></div>
     <details class="pvEd" id="fitStopW" hidden><summary class="x" id="fitStopSum">Stopped</summary>
@@ -558,6 +572,9 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
           <label style="flex:1 1 140px">Start (Tuesday)<select id="fitStart"></select></label>
           <button class="btn" type="submit" style="flex:0 0 auto">Add</button>
         </form>
+        <details class="many"><summary class="note">+ Add many names at once</summary>
+          <div class="row" style="margin-top:6px;align-items:end"><label class="full">One name per line (same sessions and start as above)<textarea id="fitMany" rows="5" maxlength="3000"></textarea></label>
+          <button class="btn" type="button" id="fitManyGo" style="flex:0 0 auto">Add all</button></div></details>
         <p class="err" id="fitAddErr" hidden></p>
         <form class="row" id="fitTitleF" novalidate>
           <label>Tab name<input id="fitTitle" maxlength="30" autocomplete="off"></label>
@@ -1100,7 +1117,7 @@ function statHtml(key,selId,boxId,people){
      People with renewals saved only as a number (no dates) are never counted as new: their first card is unknown */
   let ren=0; const nw=[];
   people.forEach(p=>{ const st=(p.starts||[]).filter(Boolean).sort();
-    st.forEach((k,i)=>{ if(k.slice(0,7)===ym&&(i>0||p.unrec)) ren++; });
+    st.forEach((k,i)=>{ if(k.slice(0,7)===ym&&(i>0||p.unrec)&&!(p.skip||[]).includes(k)) ren++; });
     if(!p.unrec&&st[0]&&st[0].slice(0,7)===ym) nw.push(p.name); });
   const most=rows.filter(r=>r.ab>0).sort((a,b)=>b.ab-a.ab||a.name.localeCompare(b.name)).slice(0,3);
   const box=$(boxId);
@@ -1122,9 +1139,14 @@ function statHtml(key,selId,boxId,people){
   box.querySelectorAll(".snm").forEach((el,i)=>el.textContent=rows[i].name);
 }
 /* the start dates of every card a person had (old ones + the current one), and whether older renewals have no dates */
-const cardStarts=x=>({starts:[...(x.hist||[]).map(h=>h&&h.start),x.start], unrec:(+x.renewals||0)>(x.hist||[]).length});
+const cardStarts=x=>{
+  /* a card that starts right after a team move is not a renewal */
+  const cards=[...(x.hist||[]).filter(h=>h&&h.start).map(h=>({start:h.start,moved:!!h.moved})),{start:x.start}].filter(c=>c.start).sort((a,b)=>a.start.localeCompare(b.start));
+  const skip=cards.filter((c,i)=>i>0&&cards[i-1].moved).map(c=>c.start);
+  return {starts:[...(x.hist||[]).map(h=>h&&h.start),x.start], unrec:(+x.renewals||0)>(x.hist||[]).filter(h=>h&&!h.moved).length, skip};
+};
 function teamStats(rows){ statHtml("t","tStatM","tStat",rows.map(s=>{ const d=datedMarks(teamKeys(s),marksOf(s),[]);
-  (s.hist||[]).forEach(x=>{ if(x&&x.start&&Array.isArray(x.marks)&&x.marks.length) datedMarks(teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks}),x.marks,d); });
+  (s.hist||[]).forEach(x=>{ if(x&&x.start&&Array.isArray(x.marks)&&x.marks.length) datedMarks(teamKeys({team:x.team||s.team,start:x.start,frozen:x.frozen||[],marks:x.marks}),x.marks,d); });
   return {name:s.name,dated:d,...cardStarts(s)}; })); }
 function fitStats(rows){ statHtml("f","fitStatM","fitStat",rows.map(t=>{ const m=fitMarks(t), d=datedMarks(fitKeys(t,m.length),m,[]);
   (t.hist||[]).forEach(x=>{ if(x&&x.start&&Array.isArray(x.marks)&&x.marks.length) datedMarks(fitKeys({start:x.start,frozen:t.frozen||[]},x.marks.length),x.marks,d); });
@@ -1158,6 +1180,12 @@ const fitSave=async(id,patch)=>{
   const old={...t}; Object.assign(t,patch); renderFit();
   if(db){ try{ await db.doc("fit/"+id).set(Object.fromEntries(Object.entries(t).filter(([k])=>k!=="id"))); }catch(x){ Object.keys(t).forEach(k=>delete t[k]); Object.assign(t,old); renderFit(); fail("Not saved. Check your internet and try again."); } }
 };
+/* renew a trainee: the current card goes to Subscriptions and a new one starts on st */
+function fitRenew(t,st,unp){
+  return fitSave(t.id,{prev:{marks:fitMarks(t),renewals:+t.renewals||0,start:t.start||null,unpaid:!!t.unpaid},hist:[...(t.hist||[]),{start:t.start||null,marks:fitMarks(t),n:+t.n||4}],marks:Array(Math.max(1,+t.n||4)).fill(""),renewals:(+t.renewals||0)+1,start:st,unpaid:!!unp});
+}
+/* the Tuesday after the card ends (the default "Renew from") */
+function fitNext(t){ const m=fitMarks(t); return (k=>k[m.length])(fitKeys(t,m.length+1))||(t.start?addDays(t.start,7*m.length):lastTue()); }
 /* the dates of the boxes, skipping frozen Tuesdays; stops where an open freeze starts */
 function fitKeys(t,n){ const out=[]; if(!t.start) return out; let k=t.start, g=0;
   while(out.length<n&&g++<300){
@@ -1279,6 +1307,7 @@ function renderFit(){
   const byDay={}, fmiss={};
   FIT.forEach(t=>{ if(!t.start||t.stopped) return; const m=fitMarks(t), fk=fitKeys(t,m.length); m.forEach((x,i)=>{ const k=fk[i]; if(!k) return; if(!x){ if(k<todayKey) fmiss[k]=(fmiss[k]||0)+1; return; } (byDay[k]=byDay[k]||{p:0,a:0})[x]++; }); });
   missLine($("fitMiss"),fmiss,true);
+  absLine($("fitAbs"),rows.filter(t=>!t.freeze).map(t=>({name:t.name,seq:[...lastHistMarks(t),...fitMarks(t)]})));
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("fitLast").innerHTML=`<span>Tue ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("fitLast").hidden=false; }
   else $("fitLast").hidden=true;
@@ -1335,7 +1364,7 @@ $("fitList").addEventListener("click",async e=>{
   }
   if(e.target.closest(".fr-go")&&!t.freeze){ const st=row.querySelector(".fr-date").value; FITRENEW=null;
     const unp=!!(row.querySelector(".fr-unp")||{}).checked;
-    fitSave(t.id,{prev:{marks:fitMarks(t),renewals:+t.renewals||0,start:t.start||null,unpaid:!!t.unpaid},hist:[...(t.hist||[]),{start:t.start||null,marks:fitMarks(t),n:+t.n||4}],marks:Array(Math.max(1,+t.n||4)).fill(""),renewals:(+t.renewals||0)+1,start:st,unpaid:unp}); return; }
+    fitRenew(t,st,unp); return; }
   if(e.target.closest(".f-paid")){ fitSave(t.id,{unpaid:false}); return; }
   if(e.target.closest(".fe-save")){
     const name=row.querySelector(".fe-name").value.trim(), n=parseInt(row.querySelector(".fe-n").value,10), r=parseInt(row.querySelector(".fe-r").value,10);
@@ -1356,7 +1385,7 @@ $("fitList").addEventListener("click",async e=>{
   }
 });
 $("fitAdd").addEventListener("submit",async e=>{
-  e.preventDefault(); const er=$("fitAddErr"); er.hidden=true;
+  e.preventDefault(); const er=$("fitAddErr"); er.hidden=true; er.style.color="";
   const name=$("fitName").value.trim(), n=parseInt($("fitN").value,10);
   if(!name){er.textContent="Enter the trainee's name.";er.hidden=false;return;}
   if(!(n>=1&&n<=30)){er.textContent="Sessions must be 1 to 30.";er.hidden=false;return;}
@@ -1365,6 +1394,21 @@ $("fitAdd").addEventListener("submit",async e=>{
   FIT.push({id,...t}); renderFit();
   if(db){ try{ await db.doc("fit/"+id).set(t); }catch(x){ FIT=FIT.filter(z=>z.id!==id); renderFit(); er.textContent="Not saved. Try again."; er.hidden=false; } }
 });
+/* add many trainees: one name per line, same sessions and start Tuesday as above */
+$("fitManyGo").onclick=async()=>{
+  const er=$("fitAddErr"), b=$("fitManyGo"); er.hidden=true; er.style.color="";
+  const n=parseInt($("fitN").value,10), st=$("fitStart").value, names=[...new Set($("fitMany").value.split(/\r?\n/).map(x=>x.trim().slice(0,40)).filter(Boolean))];
+  if(!names.length){ er.textContent="Type at least one name, one per line."; er.hidden=false; return; }
+  if(!(n>=1&&n<=30)){ er.textContent="Sessions must be 1 to 30."; er.hidden=false; return; }
+  if(names.length>60){ er.textContent="Up to 60 names at a time."; er.hidden=false; return; }
+  b.disabled=true; const base=Date.now(); let bad=0;
+  for(let i=0;i<names.length;i++){ const id="f"+(base+i).toString(36), t={name:names[i],n,marks:Array(n).fill(""),renewals:0,order:base+i,start:st};
+    FIT.push({id,...t}); renderFit();
+    if(db){ try{ await db.doc("fit/"+id).set(t); }catch(x){ FIT=FIT.filter(z=>z.id!==id); renderFit(); bad++; } } }
+  b.disabled=false;
+  if(bad){ er.textContent=`${bad} name${bad>1?"s":""} not saved. Try again.`; er.hidden=false; }
+  else { $("fitMany").value=""; er.textContent=`Added ${names.length} name${names.length>1?"s":""}.`; er.style.color="var(--ok)"; er.hidden=false; }
+};
 $("fitTitleF").addEventListener("submit",async e=>{
   e.preventDefault(); const v=$("fitTitle").value.trim(); if(!v) return;
   const old=FITTITLE; FITTITLE=v; renderFit();
@@ -1551,6 +1595,12 @@ function dayOpts(team,sel,back=60,fwd=30){ const out=[]; let k=nextTrain(team,ad
 
 /* STORAGE — Firebase, collection team_swimmers (one document per swimmer) */
 const tbody=s=>JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k])=>k!=="id"))));
+/* renew a swimmer: the current card goes to Subscriptions and a new one starts on st */
+function teamRenew(s,st,unp){
+  return teamSave(s.id,{prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[],unpaid:!!s.unpaid},hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s)}],marks:[],n:undefined,frozen:[],renewals:(+s.renewals||0)+1,start:st,unpaid:!!unp});
+}
+/* the first training day after the card ends (the default "Renew from") */
+function teamNext(s){ return nextTrain(s.team,addDays(teamEnd(s),1)); }
 async function teamSave(id,patch){
   const s=SW.find(x=>x.id===id); if(!s) return;
   Object.assign(s,patch); renderTeam();
@@ -1607,7 +1657,7 @@ function teamLine(no,team,x,cur,idx){
   const del=cur?"":`<button type="button" class="x fh-del" data-hi="${idx}">Delete</button>`;
   const fz=(x.frozen||[]).reduce((t,f)=>t+frzSess(f,k=>TM(team).days.includes(parse(k).getDay())),0);
   const rg=cur||!x.start?`<span>${range}</span>`:`<button type="button" class="fh-rg" data-hi="${idx}">${range}</button>`;
-  return `<div class="fh${cur?" cur":""}"><b>#${no}</b>${rg}<span class="fhs">✓ ${p} · ✗ ${a}${fz?` · ❄ ${fz}`:""}${cur?" · now":""}</span>${del}</div>`;
+  return `<div class="fh${cur?" cur":""}"><b>#${no}</b>${rg}<span class="fhs">✓ ${p} · ✗ ${a}${fz?` · ❄ ${fz}`:""}${x.moved&&TM(team)?` · ${TM(team).name}`:""}${cur?" · now":""}</span>${del}</div>`;
 }
 /* read-only boxes of an old subscription (no data-id, so a tap never changes the current card) */
 function oldBoxes(ks,m,hi){
@@ -1618,7 +1668,7 @@ function oldBoxes(ks,m,hi){
 }
 /* an old team subscription: its days and marks (shared by the boxes and its share card) */
 function teamOldData(s,x){
-  const ks=teamKeys({team:s.team,start:x.start,frozen:x.frozen||[],marks:x.marks});
+  const ks=teamKeys({team:x.team||s.team,start:x.start,frozen:x.frozen||[],marks:x.marks});
   return {ks, m:x.marks.slice(0,ks.length)};
 }
 /* an old team subscription opened from "Subscriptions": the training days of that month with their marks */
@@ -1629,9 +1679,9 @@ function teamOldBoxes(s,x){
 }
 function histHtml(s){
   const h=(s.hist||[]).map((x,i)=>({...x,_i:i})).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
-  const unrec=Math.max(0,(+s.renewals||0)-h.length), cur=h.length+unrec+1;
+  const unrec=Math.max(0,(+s.renewals||0)-h.filter(x=>!x.moved).length), cur=h.length+unrec+1;
   let out=`<p class="note" style="margin:4px 0 0">Subscriptions</p>`+teamLine(cur,s.team,{start:s.start,marks:marksOf(s),end:teamEnd(s)},true);
-  h.slice().reverse().forEach((x,k)=>{ out+=teamLine(unrec+h.length-k,s.team,x,false,x._i); if(THIST===s.id+":"+x._i) out+=teamOldBoxes(s,x); });
+  h.slice().reverse().forEach((x,k)=>{ out+=teamLine(unrec+h.length-k,x.team||s.team,x,false,x._i); if(THIST===s.id+":"+x._i) out+=teamOldBoxes(s,x); });
   if(unrec) out+=`<p class="note" style="margin:0">${unrec} older renewal${unrec>1?"s":""} without details.</p>`;
   out+= TOLD===s.id ? `<div class="fold">
       <div class="row"><label>Start<select class="fo-s">${dayOpts(s.team,null,400,0)}</select></label></div>
@@ -1677,9 +1727,12 @@ function renderTeam(){
         <div class="row"><label style="flex:0 1 80px">Position<input class="fe-pos" type="number" inputmode="numeric" min="1" max="${rows.length}" value="${ix+1}"></label><label>Name<input class="fe-name" maxlength="40" autocomplete="off"></label></div>
         <div class="row"><label style="flex:0 1 90px">Renewals<input class="fe-r" type="number" inputmode="numeric" min="0" value="${+s.renewals||0}"></label>
         <label class="full">Start date<input class="fe-s" type="date" value="${s.start}"></label></div>
+        <div class="row"><label style="flex:1 1 140px">Team<select class="fe-team">${TEAMS.map(o=>`<option value="${o.id}"${o.id===s.team?" selected":""}>${o.name}</option>`).join("")}</select></label>
+        <label class="fe-mvw" style="flex:1 1 160px" hidden>Start in new team<input class="fe-mvd" type="date"></label></div>
+        <p class="note fe-mvn" hidden>Moving keeps this card, with all its marks, in Subscriptions and starts a new card in the new team.</p>
         <div class="row" style="align-items:center">
           <button type="button" class="btn fe-save" style="flex:0 0 auto">Save</button>
-          ${s.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">Undo renew</button>`:""}
+          ${s.prev?`<button type="button" class="x fe-undo" style="flex:0 0 auto">${s.prev.team?"Undo move":"Undo renew"}</button>`:""}
           <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete swimmer</button>
         </div></div>`:"";
@@ -1689,6 +1742,7 @@ function renderTeam(){
   $("tList").querySelectorAll(".fr").forEach(r=>{ const s=SW.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=s.name; const av=r.querySelector(".fav"); if(av) av.textContent=initialOf(s.name); r.querySelectorAll(".shn").forEach(x=>x.textContent=s.name); const ni=r.querySelector(".fe-name"); if(ni) ni.value=s.name; });
   const byDay={};
   missLine($("tMiss"),tmiss,true);
+  absLine($("tAbs"),rows.filter(s=>!s.freeze).map(s=>({name:s.name,seq:[...lastHistMarks(s),...marksOf(s)]})));
   rows.forEach(s=>{ const m=marksOf(s), ks=teamKeys(s); m.forEach((x,i)=>{ if(!x) return; (byDay[ks[i]]=byDay[ks[i]]||{p:0,a:0})[x]++; }); });
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("tLast").innerHTML=`<span>${wd(lastDay)} ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("tLast").hidden=false; }
@@ -1735,8 +1789,14 @@ function renderDue(){
   const out=DUEK?L[DUEK]:[];
   $("duePanel").hidden=!out.length;
   if(DUEK) $("dueTitle").textContent=`${lbl[DUEK]} · ${out.length}`;
-  $("dueList").innerHTML=out.map((x,i)=>`<button type="button" class="dnc ${cls[DUEK]}" data-due="${i}">${avHtml(x.name)}<span class="t"><b></b><small></small><i>${x.st}</i></span></button>`).join("");
-  $("dueList").querySelectorAll("[data-due]").forEach(b=>{ const x=out[+b.dataset.due]; b.querySelector(".fav").textContent=initialOf(x.name); b.querySelector(".t b").textContent=x.name; b.querySelector(".t small").textContent=x.grp; b.onclick=()=>goDue(x); });
+  $("dueList").innerHTML=out.map((x,i)=>`<div class="dnc ${cls[DUEK]}" data-due="${i}"><button type="button" class="dno">${avHtml(x.name)}<span class="t"><b></b><small></small><i>${x.st}</i></span></button>${DUEK!=="unpaid"?`<button type="button" class="dren">Renew</button>`:""}</div>`).join("");
+  $("dueList").querySelectorAll("[data-due]").forEach(b=>{ const x=out[+b.dataset.due]; b.querySelector(".fav").textContent=initialOf(x.name); b.querySelector(".t b").textContent=x.name; b.querySelector(".t small").textContent=x.grp; b.querySelector(".dno").onclick=()=>goDue(x);
+    /* Renew in one go: the first tap shows the date, the second renews from it (fix a wrong date later in Edit, or Undo renew) */
+    const rn=b.querySelector(".dren"); if(rn) rn.onclick=()=>{
+      const p=x.go==="t"?SW.find(z=>z.id===x.id):FIT.find(z=>z.id===x.id); if(!p||p.freeze) return;
+      const st=x.go==="t"?teamNext(p):fitNext(p);
+      if(!armBtn(rn,"Renew",`Renew from ${wd(st)} ${ddmm(st)}? Tap again`,5000)) return;
+      rn.disabled=true; (x.go==="t"?teamRenew(p,st,false):fitRenew(p,st,false)); }; });
 }
 $("dueClose").onclick=()=>{ DUEK=null; renderDue(); };
 /* tap a name in a due list: open its tab and its Renew panel */
@@ -1777,7 +1837,7 @@ $("tList").addEventListener("click",async e=>{
   const tsh=e.target.closest(".fh-sh");
   if(tsh){ const x=(s.hist||[])[+tsh.dataset.hi]; if(!x||!x.marks||!x.start) return;
     const d=teamOldData(s,x);
-    teamShareCard({...s,start:x.start},tsh,()=>rosterCardBlob({name:s.name,label:TM(s.team).name.toUpperCase()+" TEAM",range:yy(x.start)+" → "+yy(x.end||monthEnd(x.start)),ks:d.ks,m:d.m,frozen:false,doneText:"MONTH COMPLETE"})); return; }
+    teamShareCard({...s,start:x.start},tsh,()=>rosterCardBlob({name:s.name,label:TM(x.team||s.team).name.toUpperCase()+" TEAM",range:yy(x.start)+" → "+yy(x.end||monthEnd(x.start)),ks:d.ks,m:d.m,frozen:false,doneText:"MONTH COMPLETE"})); return; }
   if(e.target.closest(".fo-open")){ TOLD=s.id; renderTeam(); return; }
   if(e.target.closest(".fo-no")){ TOLD=null; renderTeam(); return; }
   if(e.target.closest(".fo-save")){
@@ -1788,21 +1848,33 @@ $("tList").addEventListener("click",async e=>{
   const hd=e.target.closest(".fh-del");
   if(hd){
     if(!hd.classList.contains("arm")){ hd.classList.add("arm"); hd.textContent="Sure?"; setTimeout(()=>{ if(hd.isConnected){hd.classList.remove("arm"); hd.textContent="Delete";} },3000); return; }
-    const hi=+hd.dataset.hi, h=(s.hist||[]).filter((_,i)=>i!==hi);
-    THIST=null; teamSave(s.id,{hist:h,renewals:Math.max(h.length,(+s.renewals||0)-1),prev:null}); return;
+    const hi=+hd.dataset.hi, h=(s.hist||[]).filter((_,i)=>i!==hi), mvd=!!((s.hist||[])[hi]||{}).moved;
+    THIST=null; teamSave(s.id,{hist:h,renewals:mvd?(+s.renewals||0):Math.max(h.filter(x=>!x.moved).length,(+s.renewals||0)-1),prev:null}); return;
   }
   if(e.target.closest(".fr-go")&&!s.freeze){ const st=row.querySelector(".fr-date").value; TOPEN=null;
     const unp=!!(row.querySelector(".fr-unp")||{}).checked;
-    teamSave(s.id,{prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[],unpaid:!!s.unpaid},hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s)}],marks:[],n:undefined,frozen:[],renewals:(+s.renewals||0)+1,start:st,unpaid:unp}); return; }
+    teamRenew(s,st,unp); return; }
   if(e.target.closest(".t-paid")){ teamSave(s.id,{unpaid:false}); return; }
   if(e.target.closest(".fe-save")){
     const name=row.querySelector(".fe-name").value.trim(), r=parseInt(row.querySelector(".fe-r").value,10), st=row.querySelector(".fe-s").value;
     if(!name||!(r>=0)||!st){ fail("Check the name, renewals and start date."); return; }
+    /* moving to another team: this card (with every mark) goes to Subscriptions, a new card starts in the new team */
+    const nt=(row.querySelector(".fe-team")||{}).value;
+    if(nt&&nt!==s.team&&TM(nt)){
+      if(s.freeze){ fail("Frozen now. Tap Resume first, then move."); return; }
+      const mv=row.querySelector(".fe-mvd").value; if(!mv){ fail("Pick the start date in the new team."); return; }
+      TEDIT=null;
+      await teamSave(s.id,{name,team:nt,prev:{marks:marksOf(s),renewals:+s.renewals||0,start:s.start,frozen:s.frozen||[],unpaid:!!s.unpaid,team:s.team},
+        hist:[...(s.hist||[]),{start:s.start,end:teamEnd(s),frozen:s.frozen||[],marks:marksOf(s),n:nOf(s),team:s.team,moved:true}],
+        marks:[],n:undefined,frozen:[],start:mv,order:Date.now()});
+      showTab(nt); return;
+    }
     const pos=parseInt(row.querySelector(".fe-pos").value,10);
     TEDIT=null; await teamSave(s.id,{name,n:undefined,renewals:r,marks:s.marks||[],start:st});
     if(pos>=1) await teamMove(s.id,pos); return;
   }
-  if(e.target.closest(".fe-undo")&&s.prev){ TEDIT=null; teamSave(s.id,{marks:s.prev.marks,renewals:s.prev.renewals,start:s.prev.start,n:undefined,unpaid:!!s.prev.unpaid,...(s.prev.frozen?{frozen:s.prev.frozen}:{}),prev:null,hist:(s.hist||[]).slice(0,-1)}); return; }
+  if(e.target.closest(".fe-undo")&&s.prev){ TEDIT=null; const back=s.prev.team&&TM(s.prev.team)?s.prev.team:null;
+    await teamSave(s.id,{marks:s.prev.marks,renewals:s.prev.renewals,start:s.prev.start,n:undefined,unpaid:!!s.prev.unpaid,...(back?{team:back}:{}),...(s.prev.frozen?{frozen:s.prev.frozen}:{}),prev:null,hist:(s.hist||[]).slice(0,-1)}); if(back) showTab(back); return; }
   const stp=e.target.closest(".fe-stop");
   if(stp){ if(!armBtn(stp,"Stopped","Move to Stopped? Tap again")) return; TEDIT=null; TOPEN=null; teamSave(s.id,{stopped:todayKey}); return; }
   const del=e.target.closest(".fe-del");
@@ -1812,13 +1884,19 @@ $("tList").addEventListener("click",async e=>{
   }
 });
 $("tFind").addEventListener("input",e=>{ TQ=e.target.value; renderTeam(); });
+/* Edit → Team: picking another team shows "Start in new team" (first training day from today) */
+$("tList").addEventListener("change",e=>{
+  const sel=e.target.closest(".fe-team"); if(!sel) return; const row=sel.closest(".fr"), s=SW.find(x=>x.id===row.dataset.row); if(!s) return;
+  const moving=sel.value!==s.team; row.querySelector(".fe-mvw").hidden=!moving; row.querySelector(".fe-mvn").hidden=!moving;
+  if(moving&&TM(sel.value)) row.querySelector(".fe-mvd").value=nextTrain(sel.value,todayKey);
+});
 $("tStopList").addEventListener("click",e=>{
   const row=e.target.closest(".fr"); if(!row) return; const s=SW.find(x=>x.id===row.dataset.row); if(!s) return;
   if(e.target.closest(".fs-back")){ teamSave(s.id,{stopped:null}); return; }
   if(e.target.closest(".fs-paid")){ teamSave(s.id,{unpaid:false}); return; }
 });
 $("tAddF").addEventListener("submit",async e=>{
-  e.preventDefault(); const er=$("tAddErr"); er.hidden=true;
+  e.preventDefault(); const er=$("tAddErr"); er.hidden=true; er.style.color="";
   const name=$("tName").value.trim(), st=$("tStart").value;
   if(!name){er.textContent="Enter the swimmer's name.";er.hidden=false;return;}
   if(!st){er.textContent="Pick the start date.";er.hidden=false;return;}
@@ -1827,6 +1905,24 @@ $("tAddF").addEventListener("submit",async e=>{
   await addSw({id,team:TCUR,name,start:st,marks:[],renewals:0,hist:[],order:Date.now()});
 });
 $("tStart").value=todayKey;
+/* add many swimmers: one name per line, all on the start date above */
+$("tManyGo").onclick=async()=>{
+  const er=$("tAddErr"), b=$("tManyGo"); er.hidden=true; er.style.color="";
+  const st=$("tStart").value, names=[...new Set($("tMany").value.split(/\r?\n/).map(x=>x.trim().slice(0,40)).filter(Boolean))];
+  if(!names.length){ er.textContent="Type at least one name, one per line."; er.hidden=false; return; }
+  if(!st){ er.textContent="Pick the start date."; er.hidden=false; return; }
+  if(names.length>60){ er.textContent="Up to 60 names at a time."; er.hidden=false; return; }
+  b.disabled=true; const base=Date.now();
+  for(let i=0;i<names.length;i++) await addSw({id:"s"+(base+i).toString(36),team:TCUR,name:names[i],start:st,marks:[],renewals:0,hist:[],order:base+i});
+  b.disabled=false;
+  if(er.hidden){ $("tMany").value=""; er.textContent=`Added ${names.length} name${names.length>1?"s":""} to ${TM(TCUR).name}.`; er.style.color="var(--ok)"; er.hidden=false; }
+};
+/* 3 absences in a row (last marks, from the previous card into this one) */
+function absLine(el,people){
+  const names=people.filter(p=>{ const q=p.seq.filter(Boolean); return q.length>=3&&q.slice(-3).every(v=>v==="a"); }).map(p=>p.name);
+  el.hidden=!names.length; if(names.length) el.textContent=`⚠ 3 absences in a row: ${names.join("، ")}`;
+}
+function lastHistMarks(x){ const h=(x.hist||[]).filter(c=>c&&Array.isArray(c.marks)&&c.start).sort((a,b)=>a.start.localeCompare(b.start)); return h.length?h[h.length-1].marks:[]; }
 
 /* SHARE CARD — same TRAINING CARD as TAREK, with the team name */
 async function teamCardBlob(s){
