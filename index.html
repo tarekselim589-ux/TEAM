@@ -392,6 +392,36 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
 .fsT .fh.cur{font-size:14.5px}
 /* stopped lists: same initial circle */
 #tStopList .fn,#fitStopList .fn{gap:8px}
+/* a colour per team: the open tab, the people icon and the search box take it */
+:root{--c-safwa:#1F5FBF;--c-sharks:#0E8F9C;--c-dolphin:#7A4FBF;--c-fit:#1E8A5A}
+.tabs button[data-tab="safwa"][aria-selected="true"]{background:var(--c-safwa);color:#fff;box-shadow:0 4px 12px rgba(31,95,191,.3)}
+.tabs button[data-tab="sharks"][aria-selected="true"]{background:var(--c-sharks);color:#fff;box-shadow:0 4px 12px rgba(14,143,156,.3)}
+.tabs button[data-tab="dolphin"][aria-selected="true"]{background:var(--c-dolphin);color:#fff;box-shadow:0 4px 12px rgba(122,79,191,.3)}
+.tabs button[data-tab="fit"][aria-selected="true"]{background:var(--c-fit);color:#fff;box-shadow:0 4px 12px rgba(30,138,90,.3)}
+#p-team{--acc:var(--c-safwa)}
+#p-team[data-team="sharks"]{--acc:var(--c-sharks)}
+#p-team[data-team="dolphin"]{--acc:var(--c-dolphin)}
+#p-fit{--acc:var(--c-fit)}
+#p-team .stc:not(.ok):not(.warn) .sti,#p-fit .stc:not(.ok):not(.warn) .sti{color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent)}
+#p-team .stc:first-child b,#p-fit .stc:first-child b{color:var(--acc)}
+#p-team .find:focus,#p-fit .find:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-safwa:#4A86E8;--c-sharks:#1BA9B6;--c-dolphin:#9570DC;--c-fit:#2E9E68}}
+:root[data-theme="dark"]{--c-safwa:#4A86E8;--c-sharks:#1BA9B6;--c-dolphin:#9570DC;--c-fit:#2E9E68}
+/* clearer boxes: present solid green, absent solid red, the next ones faded */
+.fc.p{background:var(--okfill);border-color:var(--okfill);color:#fff}
+.fc.a{background:#D9473B;border-color:#D9473B;color:#fff}
+.fc.p .fw,.fc.a .fw,.fc.p .fd,.fc.a .fd,.fc.p .fm,.fc.a .fm{color:#fff}
+.fc.up{opacity:.55}
+.fc.today.p,.fc.today.a{box-shadow:0 0 0 2px var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:0 4px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.lgi{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:700 11px var(--body);font-style:normal;color:#fff}
+.lgi.p{background:var(--okfill)} .lgi.a{background:#D9473B}
+.lgi.ms{background:var(--goldtint);color:var(--warn);border:1.5px dashed var(--warn)}
+.lgi.td{background:transparent;border:2.5px solid var(--blue)}
+/* soft slide-in when switching tabs */
+.panel.tin{animation:tabin .22s ease-out}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fcpop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .fc.pop{animation:fcpop .28s ease-out}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -474,6 +504,7 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
     <details class="pvEd" id="tStopW" hidden><summary class="x" id="tStopSum">Stopped</summary>
       <div class="card" id="tStopList" style="margin-top:8px;padding:6px 14px"></div>
     </details>
+    <div class="legend"><span><i class="lgi p">✓</i>Present</span><span><i class="lgi a">✗</i>Absent</span><span><i class="lgi ms">!</i>Not marked</span><span><i class="lgi td"></i>Today</span></div>
     <p class="note" id="tHow"></p>
     <div class="flast" id="tLast" hidden></div>
     <details class="pvEd" id="tStatW"><summary class="x">Monthly stats</summary>
@@ -502,7 +533,8 @@ body:has(.flist .fr > .fed) #fail{position:fixed;top:calc(env(safe-area-inset-to
     <details class="pvEd" id="fitStopW" hidden><summary class="x" id="fitStopSum">Stopped</summary>
       <div class="card" id="fitStopList" style="margin-top:8px;padding:6px 14px"></div>
     </details>
-    <p class="note">Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Each ✗ adds a make-up Tuesday at the end. Tap a name to renew it from a new Tuesday. Orange name = 1 session left or finished.</p>
+    <div class="legend"><span><i class="lgi p">✓</i>Present</span><span><i class="lgi a">✗</i>Absent</span><span><i class="lgi ms">!</i>Not marked</span><span><i class="lgi td"></i>Today</span></div>
+    <p class="note">Tap a box to mark it. Each ✗ adds a make-up Tuesday at the end. Tap a name to renew or share.</p>
     <div class="flast" id="fitLast" hidden></div>
     <details class="pvEd" id="fitSheetW"><summary class="x">Sheet</summary>
       <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
@@ -643,6 +675,8 @@ function showTab(t){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   document.querySelectorAll("section.panel").forEach(p=>p.hidden=p.id!==pid);
   if(TM(t)&&TEAMREADY){ TCUR=t; TOPEN=TEDIT=TOLD=null; renderTeam(); }
+  /* a soft slide-in for the team and Fitness panels (privates untouched) */
+  const pn=document.getElementById(pid); if(pn&&(pid==="p-team"||pid==="p-fit")){ pn.classList.remove("tin"); void pn.offsetWidth; pn.classList.add("tin"); }
   try{localStorage.setItem("teamTab",t)}catch(e){}
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab);});
@@ -1209,7 +1243,7 @@ function renderFit(){
     const vis=!FQ||norm(t.name).includes(norm(FQ));
     if(isSoon) soon++;
     const boxes=m.map((x,i)=>{ const k=fk[i]||null, fz=!k&&!!t.freeze, td=k===todayKey, ms=!x&&k&&k<todayKey;
-      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${fz?" frz":""}${FPOP===t.id+":"+i?" pop":""}" data-id="${t.id}" data-i="${i}" aria-label="Session ${i+1}">${k?`<span class="fw">${SHORT[parse(k).getDay()]}</span>`:(fz?`<span class="fw">Tue</span>`:"")}<span class="fd">${k?ddmm(k):(fz?"❄":"#"+(i+1))} <span class="fm">${x==="p"?"✓":x==="a"?"✗":""}</span>${ms?`<span class="fx">!</span>`:""}</span></button>`; }).join("");
+      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${fz?" frz":""}${!x&&k&&k>todayKey?" up":""}${FPOP===t.id+":"+i?" pop":""}" data-id="${t.id}" data-i="${i}" aria-label="Session ${i+1}">${k?`<span class="fw">${SHORT[parse(k).getDay()]}</span>`:(fz?`<span class="fw">Tue</span>`:"")}<span class="fd">${k?ddmm(k):(fz?"❄":"#"+(i+1))} <span class="fm">${x==="p"?"✓":x==="a"?"✗":""}</span>${ms?`<span class="fx">!</span>`:""}</span></button>`; }).join("");
     const end=t.freeze?frzBadge:(full?`<button type="button" class="frn" data-renew="${t.id}">Renew</button>`:`<span class="fct">${pres}/${nn}</span>`);
     const nextTue=(k=>k[m.length])(fitKeys(t,m.length+1))||(t.start?addDays(t.start,7*m.length):lastTue());
     const fmn=t.start?frzMin(t.start,fk,m,t):"", fv=fmn>todayKey?fmn:todayKey;
@@ -1618,7 +1652,7 @@ function renderTeam(){
     const vis=!TQ||norm(s.name).includes(norm(TQ));
     const ended=teamEnded(s), full=filled===n||ended, sn=isSoon(s)||ended; if(sn) soon++;
     const boxes=m.map((x,i)=>{ const td=ks[i]===todayKey, ms=!x&&ks[i]<todayKey; if(ms) tmiss[ks[i]]=(tmiss[ks[i]]||0)+1;
-      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${TPOP===s.id+":"+i?" pop":""}" data-id="${s.id}" data-i="${i}" aria-label="${wd(ks[i])} ${ddmm(ks[i])}"><span class="fw">${wd(ks[i])}</span><span class="fd">${ddmm(ks[i])}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}${ms?` <span class="fx">!</span>`:""}</span></button>`; }).join("");
+      return `<button type="button" class="fc ${x}${td?" today":""}${ms?" miss":""}${!x&&ks[i]>todayKey?" up":""}${TPOP===s.id+":"+i?" pop":""}" data-id="${s.id}" data-i="${i}" aria-label="${wd(ks[i])} ${ddmm(ks[i])}"><span class="fw">${wd(ks[i])}</span><span class="fd">${ddmm(ks[i])}${x?` <span class="fm">${x==="p"?"✓":"✗"}</span>`:""}${ms?` <span class="fx">!</span>`:""}</span></button>`; }).join("");
     const end=s.freeze?frzBadge:(full?`<button type="button" class="frn" data-rn="${s.id}">Renew</button>`:`<span class="fct">${pres}/${n}</span>`);
     const nextK=nextTrain(s.team,addDays(teamEnd(s),1));
     const fmn=frzMin(s.start,ks,m,s), fv=fmn>todayKey?fmn:todayKey;
@@ -1664,7 +1698,8 @@ function renderTeam(){
       {ic:"today",v:isDay?`${tc.p}<small style="font-size:14px">/${exp}</small>`:"—",l:isDay?`Today ✓${tc.p} ✗${tc.a}`:"No training today",cls:isDay?"ok":""},
       {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}])
       +`<p class="note" style="margin:0 4px">${T.days.map(d=>SHORT[d]).join(" · ")} · 1 month card</p>`; }
-  $("tHow").textContent=`Tap any box to change it: empty → ✓ Present → ✗ Absent → empty. Blue frame = today. Yellow ! = a day that passed without a mark. Tap a name to share the card or renew it. Orange name = 1 session left or the month is over.`;
+  $("tHow").textContent=`Tap a box to mark it. Tap a name to renew or share.`;
+  $("p-team").dataset.team=TCUR;
   renderStopped(all.filter(s=>s.stopped),"tStopW","tStopSum","tStopList");
   teamStats(all);
   renderDue();
