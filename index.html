@@ -321,6 +321,14 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 .stc.ok .sti{background:var(--oktint);color:var(--ok)}
 .stc.warn .sti{background:var(--goldtint);color:var(--warn)}
 .stc.warn b{color:var(--warn)}
+/* slim: icon on the left, number and label in one line (the label drops under the number when narrow) */
+.duec,.stc{flex-direction:row;align-items:center;gap:8px;padding:7px 10px;border-radius:14px}
+.duec .di,.stc .sti{flex:0 0 auto;width:26px;height:26px;margin:0;border-radius:8px}
+.duec svg,.stc .sti svg{width:15px;height:15px}
+.dv{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px;row-gap:0;min-width:0;line-height:1.15}
+.duec b,.stc b{font-size:19px;line-height:1.1}
+.duec small,.stc small{font-size:11.5px}
+.duec.on::after{bottom:-8px;width:12px;height:12px}
 .duec,.duep{background:var(--glass);border-color:var(--glassbd);box-shadow:var(--glassSh);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .duep{border:1px solid var(--glassbd)}
 @keyframes fcpop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
@@ -1028,7 +1036,7 @@ function progHtml(done,n,warn){ const pc=n?Math.min(100,Math.round(100*done/n)):
 const STI={people:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 6.5a3 3 0 0 1 0 6M21 20a5 5 0 0 0-4-4.9"/>',
   today:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9.5 15l2 2 3.5-4"/>',
   renew:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>'};
-function statCards(list){ return `<div class="stats">`+list.map(c=>`<div class="stc${c.cls?" "+c.cls:""}"><span class="sti"><svg viewBox="0 0 24 24" aria-hidden="true">${STI[c.ic]}</svg></span><b>${c.v}</b><small>${c.l}</small></div>`).join("")+`</div>`; }
+function statCards(list){ return `<div class="stats">`+list.map(c=>`<div class="stc${c.cls?" "+c.cls:""}"><span class="sti"><svg viewBox="0 0 24 24" aria-hidden="true">${STI[c.ic]}</svg></span><span class="dv"><b>${c.v}</b><small>${c.l}</small></span></div>`).join("")+`</div>`; }
 const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return keyOf(d);};
 const ddmm=k=>{const d=parse(k);return pad(d.getDate())+"/"+pad(d.getMonth()+1);};
 function lastTue(){const d=new Date(CY,CM,now.getDate());while(d.getDay()!==2)d.setDate(d.getDate()-1);return keyOf(d);}
@@ -1599,7 +1607,7 @@ function renderDue(){
   if(DUEK&&!L[DUEK].length) DUEK=null;
   const cls={over:"over",left:"left",unpaid:"unp"};
   document.querySelectorAll("#dueWrap [data-duek]").forEach(b=>{ const k=b.dataset.duek, n=L[k].length;
-    b.innerHTML=`<span class="di"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg></span><b>${n}</b><small>${lbl[k]}</small>`;
+    b.innerHTML=`<span class="di"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg></span><span class="dv"><b>${n}</b><small>${lbl[k]}</small></span>`;
     b.classList.toggle("on",DUEK===k); b.classList.toggle("zero",!n); b.setAttribute("aria-expanded",DUEK===k?"true":"false"); b.setAttribute("aria-label",`${lbl[k]}: ${n}`);
     b.onclick=()=>{ if(!n) return; DUEK=DUEK===k?null:k; renderDue(); }; });
   $("dueWrap").hidden=!(L.over.length||L.left.length||L.unpaid.length);
