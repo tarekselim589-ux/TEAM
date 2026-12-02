@@ -343,9 +343,13 @@ select,input{background:var(--glass2);border-color:var(--glassbd)}
 .skel{height:92px;border-radius:18px;background:linear-gradient(100deg,var(--glass2) 30%,var(--glass) 50%,var(--glass2) 70%);background-size:300% 100%;border:1px solid var(--glassbd);animation:sk 1.3s ease-in-out infinite}
 .skel.sm{height:46px}
 @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
-/* card colours: card over = light red, 1 session left = light orange (frozen stays blue) */
+/* card colours: card over = light red, 1 session left = light yellow (frozen stays blue) */
 .flist .fr.over{background:rgba(226,72,60,.13);border-color:rgba(226,72,60,.38)}
-.flist .fr.soon{background:rgba(240,150,40,.15);border-color:rgba(240,150,40,.45)}
+.flist .fr.soon{background:rgba(250,204,21,.2);border-color:rgba(214,170,0,.5)}
+.fr.soon .fnm{color:#8A6A00}
+.fr.soon .fprog i{background:#E0B000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fr.soon .fnm{color:#F2CC4D}}
+:root[data-theme="dark"] .fr.soon .fnm{color:#F2CC4D}
 .fr.over .fnm{color:var(--bad)}
 .fr.over .fprog i{background:var(--bad)}
 /* a person's panels (renew, freeze, subscriptions, edit) open as a bottom sheet */
