@@ -1620,7 +1620,9 @@ function renderTabs(){
   TEAMS.forEach(t=>{ const b=document.querySelector(`.tabs button[data-tab="${t.id}"]`); if(b) b.classList.toggle("due",SW.some(s=>s.team===t.id&&!s.stopped&&(isSoon(s)||teamEnded(s)))); });
 }
 function teamEnded(s){ if(s.freeze) return false; const ks=teamKeys(s); return (ks.length?ks[ks.length-1]:teamEnd(s))<todayKey; }
-function isSoon(s){ if(s.freeze) return false; return teamKeys(s).filter(k=>k>=todayKey).length<=1; }
+/* sessions still to come = from today on AND not marked yet (today's session counts as done once it is marked) */
+function teamLeft(s){ const ks=teamKeys(s), m=marksOf(s); return ks.filter((k,i)=>k>=todayKey&&!m[i]).length; }
+function isSoon(s){ if(s.freeze) return false; return teamLeft(s)<=1; }
 
 async function teamFreeze(s,from){
   const ks=teamKeys(s), m=marksOf(s), mn=frzMin(s.start,ks,m,s), mx=addDays(todayKey,60);
@@ -1736,7 +1738,7 @@ function renderTeam(){
           <button type="button" class="x fe-stop" style="flex:0 0 auto">Stopped</button>
           <button type="button" class="x fe-del" style="flex:0 0 auto">Delete swimmer</button>
         </div></div>`:"";
-    return `<div class="fr${s.freeze?" held":sn?(ks.filter(k=>k>=todayKey).length?" soon":" over"):""}" data-row="${s.id}"${vis?"":" hidden"}><div class="fn"><span class="fno">${ix+1}</span>${avHtml(s.name)}<button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}${progHtml(filled,n,sn)}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
+    return `<div class="fr${s.freeze?" held":sn?(teamLeft(s)?" soon":" over"):""}" data-row="${s.id}"${vis?"":" hidden"}><div class="fn"><span class="fno">${ix+1}</span>${avHtml(s.name)}<button type="button" class="fnm" data-rn="${s.id}"></button>${+s.renewals?`<small>×${+s.renewals}</small>`:""}${s.unpaid?`<span class="unpb">Unpaid</span>`:""}<button type="button" class="x ed" data-edit="${s.id}">${TEDIT===s.id?"Close":"Edit"}</button></div>${end}${progHtml(filled,n,sn)}<div class="fbx">${boxes}</div>${op}${ed}</div>`;
   }).join("");
   if(rows.length&&TQ&&!$("tList").querySelector(".fr:not([hidden])")) $("tList").insertAdjacentHTML("beforeend",`<p class="empty">No names match.</p>`);
   $("tList").querySelectorAll(".fr").forEach(r=>{ const s=SW.find(x=>x.id===r.dataset.row); r.querySelector(".fnm").textContent=s.name; const av=r.querySelector(".fav"); if(av) av.textContent=initialOf(s.name); r.querySelectorAll(".shn").forEach(x=>x.textContent=s.name); const ni=r.querySelector(".fe-name"); if(ni) ni.value=s.name; });
@@ -1768,7 +1770,7 @@ function renderDue(){
   const L={over:[],left:[],unpaid:[]}, byOrder=(a,b)=>(a.order||0)-(b.order||0);
   TEAMS.forEach(T=>SW.filter(s=>s.team===T.id).sort(byOrder).forEach(s=>{
     const it={go:"t",id:s.id,tab:T.id,name:s.name,grp:T.name};
-    if(!s.freeze&&!s.stopped&&(isSoon(s)||teamEnded(s))){ const left=teamKeys(s).filter(k=>k>=todayKey).length;
+    if(!s.freeze&&!s.stopped&&(isSoon(s)||teamEnded(s))){ const left=teamLeft(s);
       if(left) L.left.push({...it,st:"1 session left"}); else L.over.push({...it,st:"Month over"}); }
     if(s.unpaid) L.unpaid.push({...it,st:"Unpaid"}); }));
   [...FIT].sort(byOrder).forEach(t=>{ const it={go:"f",id:t.id,tab:"fit",name:t.name,grp:FITTITLE};
