@@ -517,6 +517,7 @@ textarea{font:15px var(--body);color:var(--ink);background:var(--glass2);border:
     <div class="legend"><span><i class="lgi p">✓</i>Present</span><span><i class="lgi a">✗</i>Absent</span><span><i class="lgi ms">!</i>Not marked</span><span><i class="lgi td"></i>Today</span></div>
     <p class="note" id="tHow"></p>
     <div class="flast" id="tLast" hidden></div>
+    <div class="bk"><button class="x" type="button" id="tRosterBtn">Roster</button></div>
     <details class="pvEd" id="tStatW"><summary class="x">Monthly stats</summary>
       <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"><label>Month<select id="tStatM"></select></label><div id="tStat"></div></div>
     </details>
@@ -550,6 +551,7 @@ textarea{font:15px var(--body);color:var(--ink);background:var(--glass2);border:
     <div class="legend"><span><i class="lgi p">✓</i>Present</span><span><i class="lgi a">✗</i>Absent</span><span><i class="lgi ms">!</i>Not marked</span><span><i class="lgi td"></i>Today</span></div>
     <p class="note">Tap a box to mark it. Each ✗ adds a make-up Tuesday at the end. Tap a name to renew or share.</p>
     <div class="flast" id="fitLast" hidden></div>
+    <div class="bk"><button class="x" type="button" id="fitRosterBtn">Roster</button></div>
     <details class="pvEd" id="fitSheetW"><summary class="x">Sheet</summary>
       <div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
         <form class="row" id="fsSetF" novalidate>
@@ -1946,6 +1948,65 @@ async function teamShareCard(s,btn,blobFn){
   }catch(e){ fail("Couldn't make the card. Try again."); }
   finally{ btn.disabled=false; btn.textContent=old; }
 }
+
+/* ROSTER CARD — one image per team (or Fitness): every active name with its card start → end, UNPAID in red, logo on top. Reads only. */
+async function rosterCard(o){
+  const FF=CARD_FF, W=1080, PAD=56, rowH=78, gap=10, rows=o.rows;
+  const BLUE="#1F5FBF", INK="#0F1C2C", MUTED="#5D6B7D", BAD="#B23A2E";
+  try{await Promise.all([document.fonts.load('400 28px "IBM Plex Sans"'),document.fonts.load('600 30px "IBM Plex Sans"'),document.fonts.load('italic 600 30px "IBM Plex Sans"'),document.fonts.load('600 30px "IBM Plex Sans Arabic"',"م")]);}catch(e){}
+  const lg=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=CARD_LOGO;});
+  const H=PAD+104+28+132+28+Math.max(1,rows.length)*(rowH+gap)+PAD, SC=2;
+  const cv=document.createElement("canvas"); cv.width=W*SC; cv.height=H*SC;
+  const ctx=cv.getContext("2d"); ctx.scale(SC,SC); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high"; ctx.textBaseline="alphabetic";
+  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();};
+  const glass=(x,y,w,h,r,a)=>{ ctx.save(); ctx.shadowColor="rgba(40,80,140,.12)"; ctx.shadowBlur=22; ctx.shadowOffsetY=6; rr(x,y,w,h,r); ctx.fillStyle=`rgba(255,255,255,${a||.55})`; ctx.fill(); ctx.restore(); rr(x,y,w,h,r); ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.lineWidth=2; ctx.stroke(); };
+  const fit=(t,max,size,weight)=>{ let z=size; ctx.font=`${weight} ${z}px ${FF}`; while(z>12&&ctx.measureText(t).width>max){z--;ctx.font=`${weight} ${z}px ${FF}`;} };
+  const g=ctx.createLinearGradient(0,0,W*.45,H); g.addColorStop(0,"#CFE3FF"); g.addColorStop(.45,"#EAF3FF"); g.addColorStop(1,"#D4F3EA"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const blob=(x,y,r,c)=>{ const b=ctx.createRadialGradient(x,y,0,x,y,r); b.addColorStop(0,c); b.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle=b; ctx.fillRect(x-r,y-r,2*r,2*r); };
+  blob(40,H*.32,420,"rgba(127,178,255,.55)"); blob(W-20,H*.86,400,"rgba(127,224,200,.5)");
+  if(lg){ const ww=W*.82, hh=ww*lg.height/lg.width; ctx.globalAlpha=.06; ctx.drawImage(lg,(W-ww)/2,(H-hh)/2,ww,hh); ctx.globalAlpha=1; }
+  let y=PAD;
+  ctx.font="italic 600 54px "+FF; const t1="ROSTER", tw=ctx.measureText(t1).width;
+  rr(PAD,y,tw+64,104,28); ctx.fillStyle="rgba(31,95,191,.93)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.fillText(t1,PAD+32,y+72);
+  if(lg){ const lw=250, lh=lw*lg.height/lg.width; ctx.drawImage(lg,W-PAD-lw,y+52-lh/2,lw,lh); }
+  y+=104+28;
+  glass(PAD,y,W-2*PAD,132,30);
+  ctx.fillStyle=BLUE; fit(o.title.toUpperCase(),W-2*PAD-420,50,"italic 600"); ctx.fillText(o.title.toUpperCase(),PAD+36,y+66);
+  ctx.fillStyle=MUTED; ctx.font="400 27px "+FF; ctx.fillText(show(todayKey),PAD+36,y+108);
+  const cnt=`${rows.length} ${o.unit}${rows.length===1?"":"s"}`, un=rows.filter(r=>r.unpaid).length;
+  ctx.textAlign="right"; ctx.fillStyle=INK; ctx.font="600 30px "+FF; ctx.fillText(cnt,W-PAD-36,y+66);
+  ctx.fillStyle=un?BAD:MUTED; ctx.font="600 24px "+FF; ctx.fillText(un?`${un} unpaid`:"All paid",W-PAD-36,y+106); ctx.textAlign="left";
+  y+=132+28;
+  if(!rows.length){ glass(PAD,y,W-2*PAD,rowH,22,.6); ctx.fillStyle=MUTED; ctx.font="400 26px "+FF; ctx.fillText("No names yet",PAD+30,y+50); }
+  rows.forEach((r,i)=>{
+    const x=PAD, w=W-2*PAD, yy=y+i*(rowH+gap);
+    glass(x,yy,w,rowH,22,.6);
+    if(r.unpaid){ ctx.save(); rr(x,yy,w,rowH,22); ctx.clip(); ctx.fillStyle="#DC463C"; ctx.fillRect(x,yy,9,rowH); ctx.restore(); }
+    ctx.fillStyle="#7D93B3"; ctx.font="600 22px "+FF; ctx.fillText(String(i+1).padStart(2,"0"),x+26,yy+48);
+    const upW=r.unpaid?130:0, dW=330;
+    ctx.fillStyle=INK; fit(r.name,w-80-dW-upW-30,30,600); ctx.fillText(r.name,x+72,yy+50);
+    ctx.fillStyle=r.end==="Frozen"?"#2B6CB0":BLUE; ctx.font="600 26px "+FF; ctx.textAlign="right";
+    ctx.fillText(r.start?`${r.start} → ${r.end}`:"No start date",x+w-24-upW,yy+49); ctx.textAlign="left";
+    if(r.unpaid){ ctx.font="600 19px "+FF; const pw=ctx.measureText("UNPAID").width+26, px=x+w-20-pw, py=yy+(rowH-38)/2;
+      rr(px,py,pw,38,10); ctx.fillStyle=BAD; ctx.fill(); ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.fillText("UNPAID",px+pw/2,py+26); ctx.textAlign="left"; }
+  });
+  return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"));
+}
+async function openRoster(btn,title,unit,rows){
+  const old=btn.textContent; btn.disabled=true; btn.textContent="Preparing…";
+  try{ const blob=await rosterCard({title,unit,rows}); cardOverlay(blob,"Roster-"+title.replace(/[^A-Za-z0-9]+/g,"-")+"-"+todayKey+".png"); }
+  catch(e){ fail("Couldn't make the card. Try again."); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+$("tRosterBtn").onclick=()=>{ const T=TM(TCUR); if(!T) return;
+  const rows=SW.filter(s=>s.team===T.id&&!s.stopped).sort((a,b)=>(a.order||0)-(b.order||0))
+    .map(s=>({name:s.name,start:s.start?yy(s.start):"",end:s.freeze?"Frozen":(s.start?yy(teamEnd(s)):""),unpaid:!!s.unpaid}));
+  openRoster($("tRosterBtn"),T.name,"swimmer",rows); };
+$("fitRosterBtn").onclick=()=>{
+  const rows=[...FIT].filter(t=>!t.stopped).sort((a,b)=>(a.order||0)-(b.order||0)).map(t=>{
+    const ks=t.start?fitKeys(t,fitMarks(t).length):[];
+    return {name:t.name,start:t.start?yy(t.start):"",end:t.freeze?"Frozen":(ks.length?yy(ks[ks.length-1]):""),unpaid:!!t.unpaid}; });
+  openRoster($("fitRosterBtn"),FITTITLE,"trainee",rows); };
 
 TEAMREADY=true; TCUR=TM(CUR)?CUR:"safwa"; renderTeam();
 
