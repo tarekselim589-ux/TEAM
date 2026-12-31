@@ -225,6 +225,9 @@ body.setOn{overflow:hidden}
 .dno{flex:1 1 120px;display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
 .dno:active{transform:scale(.98)}
 .dren{flex:0 0 auto;font:700 12.5px var(--body);padding:6px 12px;border-radius:9px;cursor:pointer;color:var(--blue);background:var(--tint);border:1.5px solid var(--blue)}
+.dren.dsh{color:var(--muted);background:var(--glass2);border-color:var(--line)}
+.rest{align-self:flex-start;font:700 13px var(--body);padding:6px 14px;border-radius:10px;cursor:pointer;color:var(--ok);background:var(--oktint);border:1.5px solid var(--ok)}
+.rest.arm{background:var(--okfill);border-color:var(--okfill);color:#fff}
 .dren.arm{flex:1 1 100%;background:var(--okfill);border-color:var(--okfill);color:#fff}
 .dren:disabled{opacity:.5}
 .dnc .fav{width:34px;height:34px;font-size:15px}
@@ -472,6 +475,10 @@ textarea{font:15px var(--body);color:var(--ink);background:var(--glass2);border:
         </div>
       </details>
     </div>
+    <p class="sgh">Share card</p>
+    <div class="sgg">
+      <label class="sgr"><span class="sgi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="stl">Write the next card's date</span><input type="checkbox" id="setNext" style="flex:0 0 auto;width:20px;height:20px;padding:0;margin:0"></label>
+    </div>
     <p class="sgh">Your data</p>
     <div class="sgg">
       <button class="sgr" type="button" id="bkBtn"><span class="sgi"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="stl">Download backup</span><span class="sgc">›</span></button>
@@ -535,6 +542,10 @@ textarea{font:15px var(--body);color:var(--ink);background:var(--glass2);border:
           <div class="row" style="margin-top:6px;align-items:end"><label class="full">One name per line (they all start on the date above)<textarea id="tMany" rows="5" maxlength="3000"></textarea></label>
           <button class="btn" type="button" id="tManyGo" style="flex:0 0 auto">Add all</button></div></details>
         <p class="err" id="tAddErr" hidden></p>
+        <details class="many"><summary class="note">No training on a day (pool closed)</summary>
+          <div class="row" style="margin-top:6px;align-items:end"><label style="flex:0 1 180px">Day<select id="tOffD"></select></label>
+          <button class="btn" type="button" id="tOffGo" style="flex:0 0 auto" hidden></button><button class="btn alt" type="button" id="tOffBack" style="flex:0 0 auto" hidden></button></div>
+          <p class="note" id="tOffN" style="margin:6px 0 0"></p></details>
       </div>
     </details>
   </section>
@@ -860,7 +871,8 @@ async function glassCard(o){
   y+=half*(rowH+gap)+16;
   /* summary */
   glass(PAD,y,W-2*PAD,116,30);
-  ctx.fillStyle="#2A4A78"; ctx.font="600 30px "+FF; ctx.fillText(o.done?o.doneText:"IN PROGRESS",PAD+36,y+70);
+  ctx.fillStyle="#2A4A78"; ctx.font="600 30px "+FF; ctx.fillText(o.done?o.doneText:"IN PROGRESS",PAD+36,y+(o.next?52:70));
+  if(o.next){ ctx.fillStyle=BLUE; ctx.font="600 26px "+FF; ctx.fillText(o.next,PAD+36,y+90); }
   ctx.fillStyle=BLUE; ctx.font="italic 600 58px "+FF; ctx.textAlign="right"; ctx.fillText(o.pr+" of "+o.of,W-PAD-36,y+80); ctx.textAlign="left";
   y+=116+20;
   rr(PAD,y,W-2*PAD,16,8); ctx.fillStyle="rgba(255,255,255,.75)"; ctx.fill();
@@ -1375,12 +1387,17 @@ function renderFit(){
   { const exp=oldToday+rows.filter(t=>t.start&&!frzNow(t)&&fitKeys(t,fitMarks(t).length).includes(todayKey)).length, tc=byDay[todayKey]||{p:0,a:0}, isDay=parse(todayKey).getDay()===2;
     $("fitSum").innerHTML=statCards([{ic:"people",v:rows.length,l:"Trainees"},
       {ic:"today",v:isDay?`${tc.p}<small style="font-size:14px">/${exp}</small>`:"—",l:isDay?`Today ✓${tc.p} ✗${tc.a}`:"No session today",cls:isDay?"ok":""},
-      {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}]); }
+      {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}])+(TEAMREADY?restHtml(fitRest().length):""); }
   $("fitTab").classList.toggle("due",soon>0);
   renderFitStopped(all.filter(t=>t.stopped));
   fitStats(all);
   renderFitSheet();
   renderDue();
+}
+/* the share card of the current Fitness card (from the person's sheet or the renewals list) */
+function fitShareCard(t,btn){
+  const m=fitMarks(t), ks=fitKeys(t,m.length), yy2=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
+  return teamShareCard(t,btn,()=>rosterCardBlob({name:t.name,label:FITTITLE.toUpperCase(),range:yy2(ks[0]||t.start)+" → "+(ks.length<m.length?"Frozen":yy2(ks[ks.length-1])),ks,m,of:Math.max(1,+t.n||4),frozen:fitBlk(t),next:nextLine()&&!fitBlk(t)&&(fitEnded(t)||m.length-m.filter(Boolean).length<=1)?fitNext(t):"",doneText:"COMPLETE"}));
 }
 $("fitList").addEventListener("click",async e=>{
   const c=e.target.closest(".fc[data-id]");
@@ -1389,9 +1406,7 @@ $("fitList").addEventListener("click",async e=>{
   const rn=e.target.closest("[data-renew],[data-rn]");
   if(rn){ const id=rn.dataset.renew||rn.dataset.rn; FITRENEW=FITRENEW===id?null:id; FITOPEN=null; renderFit(); return; }
   const shb=e.target.closest(".sh-go");
-  if(shb){ const t=FIT.find(x=>x.id===shb.closest(".fr").dataset.row); if(!t||!t.start) return;
-    const m=fitMarks(t), ks=fitKeys(t,m.length), yy2=k=>ddmm(k)+"/"+String(parse(k).getFullYear()).slice(2);
-    teamShareCard(t,shb,()=>rosterCardBlob({name:t.name,label:FITTITLE.toUpperCase(),range:yy2(ks[0]||t.start)+" → "+(ks.length<m.length?"Frozen":yy2(ks[ks.length-1])),ks,m,of:Math.max(1,+t.n||4),frozen:fitBlk(t),doneText:"COMPLETE"})); return; }
+  if(shb){ const t=FIT.find(x=>x.id===shb.closest(".fr").dataset.row); if(!t||!t.start) return; fitShareCard(t,shb); return; }
   const ed=e.target.closest("[data-edit]");
   if(ed){ FITOPEN=FITOPEN===ed.dataset.edit?null:ed.dataset.edit; FITRENEW=null; renderFit(); return; }
   const row=e.target.closest(".fr"); if(!row) return; const t=FIT.find(x=>x.id===row.dataset.row);
@@ -1836,14 +1851,17 @@ function renderTeam(){
   const lastDay=Object.keys(byDay).sort().pop();
   if(lastDay){ const c=byDay[lastDay]; $("tLast").innerHTML=`<span>${wd(lastDay)} ${ddmm(lastDay)}</span><span class="ok">✓ Present <b>${c.p}</b></span><span class="bad">✗ Absent <b>${c.a}</b></span>`; $("tLast").hidden=false; }
   else $("tLast").hidden=true;
-  { const isDay=T.days.includes(parse(todayKey).getDay()), tc=byDay[todayKey]||{p:0,a:0}, exp=isDay?oldToday+rows.filter(s=>!frzNow(s)&&teamKeys(s).includes(todayKey)).length:0;
+  { const off=rows.some(s=>(s.frozen||[]).some(f=>f.off&&f.from===todayKey))&&!byDay[todayKey]&&!rows.some(s=>!frzNow(s)&&teamKeys(s).includes(todayKey)),
+      isDay=T.days.includes(parse(todayKey).getDay())&&!off, tc=byDay[todayKey]||{p:0,a:0}, exp=isDay?oldToday+rows.filter(s=>!frzNow(s)&&teamKeys(s).includes(todayKey)).length:0;
     $("tSum").innerHTML=statCards([{ic:"people",v:rows.length,l:"Swimmers"},
       {ic:"today",v:isDay?`${tc.p}<small style="font-size:14px">/${exp}</small>`:"—",l:isDay?`Today ✓${tc.p} ✗${tc.a}`:"No training today",cls:isDay?"ok":""},
       {ic:"renew",v:soon,l:"Need renewal",cls:soon?"warn":""}])
+      +restHtml(teamRest().length)
       +`<p class="note" style="margin:0 4px">${T.days.map(d=>SHORT[d]).join(" · ")} · 1 month card</p>`; }
   $("tHow").textContent=`Tap a box to mark it. Tap a name to renew or share.`;
   $("p-team").dataset.team=TCUR;
   renderStopped(all.filter(s=>s.stopped),"tStopW","tStopSum","tStopList");
+  renderOff();
   teamStats(TCUR);
   renderDue();
 }
@@ -1879,10 +1897,12 @@ function renderDue(){
   const out=DUEK?L[DUEK]:[];
   $("duePanel").hidden=!out.length;
   if(DUEK) $("dueTitle").textContent=`${lbl[DUEK]} · ${out.length}`;
-  $("dueList").innerHTML=out.map((x,i)=>`<div class="dnc ${cls[DUEK]}" data-due="${i}"><button type="button" class="dno">${avHtml(x.name)}<span class="t"><b dir="auto"></b><small></small><i>${x.st}</i></span></button>${DUEK!=="unpaid"?`<button type="button" class="dren">Renew</button>`:""}</div>`).join("");
+  $("dueList").innerHTML=out.map((x,i)=>`<div class="dnc ${cls[DUEK]}" data-due="${i}"><button type="button" class="dno">${avHtml(x.name)}<span class="t"><b dir="auto"></b><small></small><i>${x.st}</i></span></button>${DUEK!=="unpaid"?`<button type="button" class="dren dgo">Renew</button><button type="button" class="dren dsh">Share</button>`:""}</div>`).join("");
   $("dueList").querySelectorAll("[data-due]").forEach(b=>{ const x=out[+b.dataset.due]; b.querySelector(".fav").textContent=initialOf(x.name); b.querySelector(".t b").textContent=x.name; b.querySelector(".t small").textContent=x.grp; b.querySelector(".dno").onclick=()=>goDue(x);
     /* Renew in one go: the first tap shows the date, the second renews from it (fix a wrong date later in Edit, or Undo renew) */
-    const rn=b.querySelector(".dren"); if(rn) rn.onclick=()=>{
+    const sb=b.querySelector(".dsh"); if(sb) sb.onclick=()=>{ const p=(x.go==="t"?SW:FIT).find(z=>z.id===x.id); if(!p) return;
+      if(x.go==="t") teamShareCard(p,sb); else if(p.start) fitShareCard(p,sb); else goDue(x); };
+    const rn=b.querySelector(".dgo"); if(rn) rn.onclick=()=>{
       const p=x.go==="t"?SW.find(z=>z.id===x.id):FIT.find(z=>z.id===x.id); if(!p) return;
       if(x.go==="t"?teamBlk(p):fitBlk(p)){ goDue(x); return; }
       const st=x.go==="t"?teamNext(p):fitNext(p);
@@ -1899,6 +1919,53 @@ function goDue(x){
   else{ showTab("fit"); const ft=FIT.find(z=>z.id===x.id); if(ft&&ft.stopped){ FITRENEW=null; $("fitStopW").open=true; } else FITRENEW=x.id; FITOPEN=null; renderFit(); }
   const r=document.querySelector(`#tList .fr[data-row="${x.id}"],#fitList .fr[data-row="${x.id}"],#fitStopList .fr[data-row="${x.id}"],#tStopList .fr[data-row="${x.id}"]`); if(r&&r.scrollIntoView) r.scrollIntoView({block:"center",behavior:"smooth"});
 }
+
+/* THE REST ARE PRESENT — mark only the absent ones, then this puts ✓ on every box of today that is still empty.
+   Frozen, stopped and already marked people are never touched. */
+const teamRest=()=>SW.filter(s=>s.team===TCUR&&!s.stopped).map(s=>({x:s,m:marksOf(s),i:teamKeys(s).indexOf(todayKey)})).filter(o=>o.i>=0&&!o.m[o.i]);
+const fitRest=()=>FIT.filter(t=>!t.stopped&&t.start).map(t=>{ const m=fitMarks(t); return {x:t,m,i:fitKeys(t,m.length).indexOf(todayKey)}; }).filter(o=>o.i>=0&&!o.m[o.i]);
+const restHtml=c=>c?`<button type="button" class="rest">✓ Rest present (${c})</button>`:"";
+/* one save for many people: patches = [[person,patch]…]; all of them are saved or none */
+async function manyPatch(col,patches,render){
+  const old=patches.map(([x,p])=>[x,Object.fromEntries(Object.keys(p).map(k=>[k,x[k]]))]);
+  patches.forEach(([x,p])=>Object.assign(x,p)); render();
+  try{ await db.batchUpdate(patches.map(([x,p])=>[col+"/"+x.id,p])); }
+  catch(e){ old.forEach(([x,p])=>Object.assign(x,p)); render(); fail("Not saved. Check your internet and try again."); }
+}
+function restGo(b,col,list,render){
+  if(!list.length||!armBtn(b,b.textContent,`Mark ${list.length} present? Tap again`,4000)) return;
+  manyPatch(col,list.map(o=>{ o.m[o.i]="p"; return [o.x,{marks:o.m}]; }),render);
+}
+$("tSum").addEventListener("click",e=>{ const b=e.target.closest(".rest"); if(b) restGo(b,"team_swimmers",teamRest(),renderTeam); });
+$("fitSum").addEventListener("click",e=>{ const b=e.target.closest(".rest"); if(b) restGo(b,"fit",fitRest(),renderFit); });
+
+/* NO TRAINING ON A DAY — the pool was closed: a one-day freeze ({from,to,off:true}) for the whole team, so the session
+   moves to the end of every card. Marks stay on their own dates; anyone already marked on that day is left alone. */
+function offPlan(k){
+  const go=[], skip=[], back=[], stuck=[];
+  SW.filter(s=>s.team===TCUR&&!s.stopped).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(s=>{
+    const fi=(s.frozen||[]).findIndex(f=>f.off&&f.from===k&&f.to===k);
+    if(fi>=0){ const p=teamFrzPlan(s,fi); if(p.lost.length) stuck.push(s.name); else back.push([s,{frozen:p.fr,marks:p.m}]); return; }
+    const ks=teamKeys(s), m=marksOf(s), i=ks.indexOf(k); if(i<0) return;
+    if(m[i]){ skip.push(s.name); return; }
+    const frozen=[...(s.frozen||[]),{from:k,to:k,off:true}], r=remapMarks(ks,m,teamKeys({...s,frozen,marks:[]}));
+    if(r.lost.length) skip.push(s.name); else go.push([s,{frozen,marks:r.m}]); });
+  return {go,skip,back,stuck};
+}
+function renderOff(){
+  const sel=$("tOffD"), T=TM(TCUR), days=[]; for(let i=0;i<=30;i++){ const k=addDays(todayKey,-i); if(T.days.includes(parse(k).getDay())) days.push(k); }
+  if(document.activeElement!==sel||sel.dataset.team!==TCUR){ const v=sel.dataset.team===TCUR?sel.value:""; sel.dataset.team=TCUR;
+    sel.innerHTML=days.map(k=>`<option value="${k}">${wd(k)} ${ddmm(k)}${k===todayKey?" (today)":""}</option>`).join(""); if(days.includes(v)) sel.value=v; }
+  const p=offPlan(sel.value), c=p.go.length, bk=p.back.length, g=$("tOffGo"), u=$("tOffBack");
+  [g,u].forEach(b=>b.classList.remove("arm"));
+  g.hidden=!c; g.textContent=`No training (${c})`; u.hidden=!bk; u.textContent=`Put this day back (${bk})`;
+  $("tOffN").textContent=[c?`${c} session${c>1?"s":""} will move to the end of the card.`:bk?"This day is set as no training.":"No session without a mark on this day.",
+    p.skip.length?"Not changed (already marked): "+p.skip.join("، ")+".":"",p.stuck.length?"Can't be put back (the extra session is marked): "+p.stuck.join("، ")+".":""].filter(Boolean).join(" ");
+}
+$("tOffD").addEventListener("change",renderOff);
+$("tOffGo").onclick=()=>{ const p=offPlan($("tOffD").value).go; if(!p.length||!offArm($("tOffGo"),`Move ${p.length} session${p.length>1?"s":""}? Tap again`)) return; manyPatch("team_swimmers",p,renderTeam); };
+$("tOffBack").onclick=()=>{ const p=offPlan($("tOffD").value).back; if(!p.length||!offArm($("tOffBack"),"Sure? Tap again")) return; manyPatch("team_swimmers",p,renderTeam); };
+let offT; function offArm(b,txt){ if(b.classList.contains("arm")){ clearTimeout(offT); return true; } renderOff(); b.classList.add("arm"); b.textContent=txt; clearTimeout(offT); offT=setTimeout(renderOff,4000); return false; }
 
 async function teamMove(id,pos){
   const s0=SW.find(x=>x.id===id), rows=SW.filter(s=>s.team===s0.team&&!s.stopped).sort((a,b)=>(a.order||0)-(b.order||0)), from=rows.findIndex(x=>x.id===id);
@@ -2032,7 +2099,7 @@ function lastHistMarks(x){ const h=(x.hist||[]).filter(c=>c&&Array.isArray(c.mar
 /* SHARE CARD — same TRAINING CARD as TAREK, with the team name */
 async function teamCardBlob(s){
   const m=marksOf(s), fz=teamBlk(s); if(fz){ const n=monthKeys(s.team,s.start).length; while(m.length<n) m.push(""); }
-  return rosterCardBlob({name:s.name,label:TM(s.team).name.toUpperCase()+" TEAM",range:yy(s.start)+" → "+(fz?"Frozen":yy(teamEnd(s))),ks:teamKeys(s),m,frozen:fz,doneText:"MONTH COMPLETE"});
+  return rosterCardBlob({name:s.name,label:TM(s.team).name.toUpperCase()+" TEAM",range:yy(s.start)+" → "+(fz?"Frozen":yy(teamEnd(s))),ks:teamKeys(s),m,frozen:fz,next:nextLine()&&!fz&&(isSoon(s)||teamEnded(s))?teamNext(s):"",doneText:"MONTH COMPLETE"});
 }
 /* one card drawing for teams and Fitness: o={name,label,range,ks,m,of,doneText} */
 async function rosterCardBlob(o){
@@ -2041,10 +2108,13 @@ async function rosterCardBlob(o){
   const pr=m.filter(x=>x==="p").length, ab=m.filter(x=>x==="a").length;
   /* what is left = sessions still to come; the card is complete only when nothing is left */
   const left=o.old?0:o.of?Math.max(0,of-pr):m.filter((x,i)=>!x&&(!ks[i]||ks[i]>=todayKey)).length;
-  const b=await glassCard({name:o.name,label:o.label,range:o.range,rows,of,pr,ab,left,done:!o.frozen&&!left,doneText:o.doneText});
+  const b=await glassCard({name:o.name,label:o.label,range:o.range,rows,of,pr,ab,left,done:!o.frozen&&!left,doneText:o.doneText,next:o.next?`Next card from ${wd(o.next)} ${ddmm(o.next)}`:""});
   b.miss=m.map((x,i)=>!x&&ks[i]&&ks[i]<todayKey?ks[i]:"").filter(Boolean); /* passed days with no mark, shown to the coach before sending */
   return b;
 }
+const nextLine=()=>{ try{ return localStorage.getItem("teamNextLine")==="1"; }catch(e){ return false; } };
+$("setNext").checked=nextLine();
+$("setNext").onchange=e=>{ try{ localStorage.setItem("teamNextLine",e.target.checked?"1":"0"); }catch(x){} };
 const fileName=n=>n.replace(/[^\p{L}\p{M}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"")||"card";
 async function teamShareCard(s,btn,blobFn){
   const old=btn.textContent; btn.disabled=true; btn.textContent="Preparing…";
